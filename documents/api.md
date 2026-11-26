@@ -1,6 +1,6 @@
 # Thiết kế API
 
-Tổng cộng 40 API, kiểu REST, dữ liệu gửi và nhận là JSON.
+Tổng cộng 44 API, kiểu REST, dữ liệu gửi và nhận là JSON.
 
 ## 1. Quy ước chung
 
@@ -74,9 +74,9 @@ Module `order`. Khách chỉ xem và hủy được đơn của chính mình.
 | 11 | GET | `/orders/{id}` | Khách | Không | 200, `Order` | 7 |
 | 12 | POST | `/orders/{id}/cancel` | Khách | `reason` | 200, `Order` ở trạng thái `CANCELLED`. Chỉ hủy được đơn `PENDING` | 8 |
 
-### 2.4. Xử lý đơn (9 API)
+### 2.4. Xử lý đơn (10 API)
 
-Module `order` (API 13 đến 19) và `fleet` (API 20, 21).
+Module `order` (API 13 đến 19 và 41) và `fleet` (API 20, 21).
 
 | # | Phương thức | Đường dẫn | Quyền | Dữ liệu gửi | Kết quả | CN |
 |---|---|---|---|---|---|---|
@@ -86,7 +86,8 @@ Module `order` (API 13 đến 19) và `fleet` (API 20, 21).
 | 16 | POST | `/staff/orders/{id}/start` | Nhân viên | Không | 200, `Order` chuyển `CONFIRMED` → `IN_PROGRESS`. Xe và nhân sự chuyển `BUSY` | 11 |
 | 17 | POST | `/staff/orders/{id}/complete` | Nhân viên | Không | 200, `Order` chuyển `IN_PROGRESS` → `COMPLETED`. Xe và nhân sự về `AVAILABLE` | 11 |
 | 18 | POST | `/staff/orders/{id}/cancel` | Nhân viên | `reason` | 200, `Order` ở trạng thái `CANCELLED`. Chỉ hủy được đơn `PENDING` hoặc `CONFIRMED` | 13 |
-| 19 | PUT | `/staff/orders/{id}/payment` | Nhân viên | `paymentStatus` | 200, `Order` sau khi cập nhật | 12 |
+| 19 | POST | `/staff/orders/{id}/payments` | Nhân viên | `amount`, `method` (`CASH` hoặc `TRANSFER`), `note` | 201, `Order` với lần thanh toán mới và trạng thái thanh toán đã tính lại | 12 |
+| 41 | DELETE | `/staff/orders/{id}/payments/{paymentId}` | Nhân viên | Không | 200, `Order` sau khi xóa lần ghi nhầm. Chỉ xóa được lần ghi tay (`CASH`, `TRANSFER`) | 12 |
 | 20 | GET | `/staff/vehicles/available` | Nhân viên | Tham số `vehicleTypeId` (không bắt buộc) | 200, danh sách `Vehicle` đang `AVAILABLE` | 10 |
 | 21 | GET | `/staff/workers/available` | Nhân viên | Không | 200, danh sách `Worker` đang `AVAILABLE` | 10 |
 
@@ -136,6 +137,34 @@ Module `report`. Doanh thu chỉ tính đơn `COMPLETED`, theo giá chốt và t
 |---|---|---|---|---|---|---|
 | 39 | GET | `/admin/reports/revenue` | Admin | Tham số `year` | 200, 12 dòng `month`, `revenue`, `orderCount` | 19 |
 | 40 | GET | `/admin/reports/orders-by-status` | Admin | Tham số `year` | 200, mỗi trạng thái một dòng `status`, `count` | 19 |
+
+### 2.9. Thanh toán online qua VNPay (3 API)
+
+Module `order`. Luồng đầy đủ nằm ở luồng 10 trong [luong-chinh.md](luong-chinh.md).
+
+| # | Phương thức | Đường dẫn | Quyền | Dữ liệu gửi | Kết quả | CN |
+|---|---|---|---|---|---|---|
+| 42 | POST | `/orders/{id}/payments/vnpay` | Khách | `type` (`DEPOSIT` hoặc `FULL`) | 201, `VnpayLink`. Tạo một lần thanh toán `PENDING` và trả về đường dẫn sang VNPay | 21 |
+| 43 | GET | `/payments/vnpay/return` | Công khai | Toàn bộ tham số `vnp_*` mà VNPay gắn vào địa chỉ quay về | 200, `PaymentResult`. Màn Kết quả thanh toán gọi API này | 21 |
+| 44 | GET | `/payments/vnpay/ipn` | Công khai | Toàn bộ tham số `vnp_*` do máy chủ VNPay gửi | 200, `{ "RspCode": "00", "Message": "Confirm Success" }` theo quy định của VNPay | 21 |
+
+API 43 và 44 không cần đăng nhập vì VNPay và trình duyệt vừa quay về không mang token. Thay vào đó, cả hai xác minh chữ ký `vnp_SecureHash` bằng khóa bí mật của VNPay; sai chữ ký thì từ chối.
+
+API 43 và 44 dùng chung một đoạn xử lý và cho kết quả giống nhau dù được gọi một hay nhiều lần: lần thanh toán chỉ đổi trạng thái một lần duy nhất.
+
+#### Cấu hình VNPay
+
+Các giá trị dưới đây đặt trong `application.properties`; mã website và khóa bí mật truyền qua biến môi trường, không ghi vào file.
+
+| Thuộc tính | Biến môi trường | Ý nghĩa |
+|---|---|---|
+| `app.vnpay.tmn-code` | `VNPAY_TMN_CODE` | Mã website do VNPay cấp khi đăng ký sandbox |
+| `app.vnpay.hash-secret` | `VNPAY_HASH_SECRET` | Khóa bí mật để ký và xác minh chữ ký |
+| `app.vnpay.pay-url` | | Địa chỉ cổng thanh toán sandbox của VNPay |
+| `app.vnpay.return-url` | | Địa chỉ màn Kết quả thanh toán, mặc định `http://localhost:4200/payment-result` |
+| `app.payment.deposit-percent` | | Tỷ lệ tiền cọc trên giá chốt, mặc định 30 |
+
+Máy chủ VNPay không gọi được vào `localhost`, nên khi chạy trên máy cá nhân API 44 sẽ không được gọi; kết quả khi đó được ghi nhận qua API 43.
 
 ## 3. Cấu trúc dữ liệu trả về
 
@@ -220,11 +249,45 @@ Mật khẩu không bao giờ được trả về.
 | `estimatedPrice` | số | Giá ước tính |
 | `finalPrice` | số | Giá chốt, trống khi đơn chưa xác nhận |
 | `status` | chuỗi | Trạng thái đơn |
-| `paymentStatus` | chuỗi | Trạng thái thanh toán |
+| `paymentStatus` | chuỗi | Trạng thái thanh toán, hệ thống tự tính: `UNPAID`, `DEPOSITED` hoặc `PAID` |
+| `paidAmount` | số | Tổng các lần thanh toán thành công |
+| `remainingAmount` | số | Giá chốt trừ tổng đã trả; trống khi đơn chưa có giá chốt |
+| `payments` | danh sách `Payment` | Lịch sử thanh toán, mới nhất trước |
 | `vehicle` | `Vehicle` | Xe được phân công, trống khi đơn chưa xác nhận |
 | `workers` | danh sách `Worker` | Nhân sự được phân công |
 | `cancelReason` | chuỗi | Lý do hủy |
 | `createdAt` | ngày giờ | Thời điểm đặt |
+
+### `Payment`
+
+| Trường | Kiểu | Mô tả |
+|---|---|---|
+| `id` | số | Mã lần thanh toán |
+| `amount` | số | Số tiền |
+| `method` | chuỗi | `CASH` (tiền mặt), `TRANSFER` (chuyển khoản) hoặc `VNPAY` |
+| `status` | chuỗi | `PENDING`, `SUCCESS` hoặc `FAILED` |
+| `note` | chuỗi | Ghi chú của nhân viên |
+| `gatewayTxnNo` | chuỗi | Mã giao dịch của VNPay; trống với lần ghi tay |
+| `recordedBy` | chuỗi | Họ tên nhân viên ghi nhận; trống với thanh toán online |
+| `createdAt` | ngày giờ | Thời điểm tạo |
+| `paidAt` | ngày giờ | Thời điểm thanh toán thành công |
+
+### `VnpayLink`
+
+| Trường | Kiểu | Mô tả |
+|---|---|---|
+| `paymentId` | số | Mã lần thanh toán vừa tạo |
+| `amount` | số | Số tiền sẽ thanh toán |
+| `paymentUrl` | chuỗi | Đường dẫn sang cổng VNPay; giao diện chuyển trình duyệt tới đây |
+
+### `PaymentResult`
+
+| Trường | Kiểu | Mô tả |
+|---|---|---|
+| `success` | đúng/sai | Thanh toán thành công hay không |
+| `orderId` | số | Mã đơn, để giao diện dẫn về chi tiết đơn |
+| `amount` | số | Số tiền của giao dịch |
+| `message` | chuỗi | Câu thông báo hiển thị cho khách |
 
 ## 4. Kiểm tra dữ liệu và quy tắc nghiệp vụ
 
@@ -242,11 +305,19 @@ Mật khẩu không bao giờ được trả về.
 | 10 | 16 | Đơn phải đang `CONFIRMED`; xe và nhân sự của đơn không được đang `BUSY` ở đơn khác | 409 |
 | 11 | 17 | Đơn phải đang `IN_PROGRESS` | 409 |
 | 12 | 18 | Đơn phải đang `PENDING` hoặc `CONFIRMED` | 409 |
-| 13 | 19 | Không cập nhật thanh toán cho đơn `CANCELLED` | 409 |
+| 13 | 19, 42 | Đơn phải đang `CONFIRMED`, `IN_PROGRESS` hoặc `COMPLETED` (đã có giá chốt) | 409 |
 | 14 | 24, 27, 31, 35 | Không xóa được mục đã có đơn dùng tới | 409 |
 | 15 | 12, 18 | `reason` không được để trống | 400 |
 | 16 | 22, 23, 25, 26 | Tên loại xe và tên dịch vụ không được trùng; giá từ 0 trở lên | 409, 400 |
 | 17 | 29, 30 | Biển số không được trùng | 409 |
+| 18 | 19 | `amount` lớn hơn 0 và không vượt số còn lại của đơn; `method` là `CASH` hoặc `TRANSFER` | 400, 409 |
+| 19 | 41 | Lần thanh toán phải thuộc đơn đó và là lần ghi tay; không xóa được lần thanh toán qua VNPay | 404, 409 |
+| 20 | 42 | Đơn phải thuộc về khách đang đăng nhập | 404 |
+| 21 | 42 | Đơn phải còn số tiền chưa trả; `DEPOSIT` chỉ dùng được khi đơn chưa có lần thanh toán thành công nào | 409 |
+| 22 | 42 | Số tiền do server tính: `DEPOSIT` là tỷ lệ cọc × giá chốt, `FULL` là số còn lại. Giao diện không gửi số tiền | |
+| 23 | 43, 44 | Chữ ký `vnp_SecureHash` phải đúng; mã tham chiếu phải khớp một lần thanh toán `PENDING`; số tiền VNPay báo phải bằng số tiền của lần thanh toán đó | Từ chối, lần thanh toán giữ nguyên |
+| 24 | 43, 44 | Lần thanh toán đã có kết quả thì không đổi nữa; lời gọi lặp lại trả về kết quả đã ghi | |
+| 25 | 19, 41, 43, 44 | Sau mỗi thay đổi, trạng thái thanh toán của đơn được tính lại từ tổng các lần `SUCCESS` | |
 
 ## 5. Ví dụ
 
@@ -316,6 +387,53 @@ Gửi:
 ```
 
 Nhận: `Order` với `status` là `CONFIRMED`, kèm `finalPrice`, `vehicle` và `workers` vừa chọn.
+
+### Ghi nhận thanh toán (API 19)
+
+Gửi:
+
+```json
+{
+  "amount": 300000,
+  "method": "CASH",
+  "note": "Khách đặt cọc tại văn phòng"
+}
+```
+
+Nhận: `Order` với `paidAmount` là 300000, `remainingAmount` là 550000, `paymentStatus` là `DEPOSITED` và lần thanh toán mới trong `payments`.
+
+### Tạo giao dịch VNPay (API 42)
+
+Gửi, với đơn có giá chốt 850.000đ và tỷ lệ cọc 30%:
+
+```json
+{
+  "type": "DEPOSIT"
+}
+```
+
+Nhận:
+
+```json
+{
+  "paymentId": 7,
+  "amount": 255000,
+  "paymentUrl": "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_Amount=25500000&vnp_TxnRef=..."
+}
+```
+
+### Kết quả thanh toán (API 43)
+
+Nhận:
+
+```json
+{
+  "success": true,
+  "orderId": 12,
+  "amount": 255000,
+  "message": "Thanh toán thành công"
+}
+```
 
 ### Lỗi (mã 409)
 

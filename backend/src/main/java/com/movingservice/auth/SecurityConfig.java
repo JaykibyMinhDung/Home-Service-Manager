@@ -51,6 +51,8 @@ public class SecurityConfig {
                         // Công khai
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/vehicle-types", "/api/extra-services").permitAll()
+                        // VNPay và trình duyệt vừa quay về không có token; hai API này xác minh bằng chữ ký VNPay.
+                        .requestMatchers("/api/payments/vnpay/**").permitAll()
                         // Theo vai trò
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/staff/**").hasAnyRole("STAFF", "ADMIN")

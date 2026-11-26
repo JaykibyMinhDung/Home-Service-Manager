@@ -1,6 +1,6 @@
 # Tài liệu test case
 
-Tổng cộng 88 test case, chia 8 nhóm. Cột "CN" là số chức năng trong [chuc-nang.md](chuc-nang.md); các luồng tương ứng nằm trong [luong-chinh.md](luong-chinh.md).
+Tổng cộng 101 test case, chia 9 nhóm. Cột "CN" là số chức năng trong [chuc-nang.md](chuc-nang.md); các luồng tương ứng nằm trong [luong-chinh.md](luong-chinh.md).
 
 ## 1. Tổng hợp
 
@@ -10,13 +10,14 @@ Tổng cộng 88 test case, chia 8 nhóm. Cột "CN" là số chức năng trong
 | Phân quyền | PQ | 10 | 5 | 5 |
 | Bảng giá | BG | 2 | 0 | 2 |
 | Đặt dịch vụ và đơn của khách | DH | 14 | 0 | 14 |
-| Xử lý đơn | XL | 21 | 0 | 21 |
+| Xử lý đơn | XL | 24 | 0 | 24 |
 | Quản trị | QT | 19 | 0 | 19 |
 | Thống kê | TKE | 4 | 0 | 4 |
+| Thanh toán online | TT | 10 | 0 | 10 |
 | Luồng đầu cuối | E2E | 3 | 0 | 3 |
-| **Tổng** | | **88** | **15** | **73** |
+| **Tổng** | | **101** | **15** | **86** |
 
-Cập nhật ngày 24/11/2026. Các nhóm BG, DH, XL, QT, TKE, E2E chưa chạy được vì chức năng tương ứng chưa được xây dựng.
+Cập nhật ngày 26/11/2026. Các nhóm BG, DH, XL, QT, TKE, TT, E2E chưa chạy được vì chức năng tương ứng chưa được xây dựng.
 
 ### Giá trị của cột "Kết quả"
 
@@ -55,6 +56,11 @@ Mật khẩu các tài khoản thử do người kiểm thử tự đặt, từ 
 | Nhân sự | Tài xế 1 | Vị trí Tài xế |
 | Nhân sự | Bốc xếp 1, Bốc xếp 2 | Vị trí Bốc xếp |
 | Phí mỗi tầng | | 50.000đ |
+| Tỷ lệ tiền cọc | | 30% giá chốt |
+
+### Thanh toán online
+
+Nhóm TT cần tài khoản VNPay sandbox: đặt mã website và khóa bí mật vào biến môi trường `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` trước khi chạy backend. Thẻ dùng để thử là thẻ thử nghiệm VNPay cấp kèm tài khoản sandbox, không dùng thẻ thật.
 
 ## 3. Tài khoản (TK)
 
@@ -136,14 +142,17 @@ Mật khẩu các tài khoản thử do người kiểm thử tự đặt, từ 
 | XL-11 | 11 | Bắt đầu đơn chưa xác nhận | Đơn Chờ xác nhận | Gọi API bắt đầu | Mã 409 | Chưa chạy |
 | XL-12 | 11 | Hoàn thành đơn | Đơn Đang thực hiện ở XL-09 | Bấm Hoàn thành | Đơn chuyển Hoàn thành; xe và nhân sự về Rảnh | Chưa chạy |
 | XL-13 | 11 | Hoàn thành đơn chưa bắt đầu | Đơn Đã xác nhận | Gọi API hoàn thành | Mã 409 | Chưa chạy |
-| XL-14 | 12 | Ghi nhận đã cọc | Đơn Đã xác nhận, Chưa thanh toán | Chọn Đã cọc, bấm Lưu | Thanh toán chuyển Đã cọc; khách thấy trong chi tiết đơn | Chưa chạy |
-| XL-15 | 12 | Ghi nhận đã thanh toán | Đơn Hoàn thành, Đã cọc | Chọn Đã thanh toán, bấm Lưu | Thanh toán chuyển Đã thanh toán | Chưa chạy |
-| XL-16 | 12 | Cập nhật thanh toán đơn Đã hủy | Đơn Đã hủy | Gọi API thanh toán | Mã 409 | Chưa chạy |
+| XL-14 | 12 | Ghi nhận tiền cọc | Đơn Đã xác nhận, giá chốt 850.000, Chưa thanh toán | Nhập 300.000, chọn Tiền mặt, bấm Ghi nhận | Lịch sử có một dòng 300.000 Thành công; tổng đã trả 300.000, còn lại 550.000; thanh toán chuyển Đã cọc | Chưa chạy |
+| XL-15 | 12 | Ghi nhận trả đủ | Đơn ở XL-14, đã trả 300.000 | Nhập 550.000, chọn Chuyển khoản, bấm Ghi nhận | Tổng đã trả 850.000, còn lại 0; thanh toán chuyển Đã thanh toán; form ghi nhận ẩn đi | Chưa chạy |
+| XL-16 | 12 | Ghi nhận cho đơn chưa có giá chốt hoặc đã hủy | Một đơn Chờ xác nhận, một đơn Đã hủy | Gọi API ghi nhận thanh toán cho từng đơn | Mã 409 ở cả hai | Chưa chạy |
 | XL-17 | 13 | Nhân viên hủy đơn Chờ xác nhận | Đơn Chờ xác nhận | Bấm Hủy, nhập lý do | Đơn chuyển Đã hủy, lưu lý do | Chưa chạy |
 | XL-18 | 13 | Nhân viên hủy đơn Đã xác nhận | Đơn Đã xác nhận | Bấm Hủy, nhập lý do | Đơn chuyển Đã hủy; xe và nhân sự vẫn Rảnh | Chưa chạy |
 | XL-19 | 13 | Hủy đơn Đang thực hiện | Đơn Đang thực hiện | Gọi API hủy | Mã 409, đơn giữ Đang thực hiện | Chưa chạy |
 | XL-20 | 10 | Danh sách xe rảnh | Một xe Rảnh, một xe Bảo dưỡng | Mở phần chọn xe của một đơn Xe tải 1 tấn | Chỉ thấy xe Rảnh thuộc loại Xe tải 1 tấn | Chưa chạy |
 | XL-21 | 10 | Danh sách nhân sự rảnh | Một nhân sự Bận, một Đã nghỉ, một Rảnh | Mở phần chọn nhân sự | Chỉ thấy nhân sự Rảnh | Chưa chạy |
+| XL-22 | 12 | Ghi nhận vượt số còn lại | Đơn giá chốt 850.000, đã trả 300.000 | Nhập 600.000, bấm Ghi nhận | Báo lỗi, không thêm dòng nào; tổng đã trả vẫn 300.000 | Chưa chạy |
+| XL-23 | 12 | Xóa lần ghi nhầm | Đơn đã có một lần ghi tay 300.000 | Bấm Xóa ở dòng đó, xác nhận | Dòng biến mất; tổng đã trả về 0; thanh toán về Chưa thanh toán | Chưa chạy |
+| XL-24 | 12 | Xóa lần thanh toán qua VNPay | Đơn có một lần VNPay Thành công | Gọi API xóa với mã lần thanh toán đó | Mã 409, lần thanh toán vẫn còn | Chưa chạy |
 
 ## 8. Quản trị (QT)
 
@@ -182,10 +191,27 @@ Mật khẩu các tài khoản thử do người kiểm thử tự đặt, từ 
 | TKE-03 | 19 | Số đơn theo trạng thái | Có đơn ở cả 5 trạng thái | Chọn năm 2026 | Số đơn của từng trạng thái khớp với danh sách đơn | Chưa chạy |
 | TKE-04 | 19 | Năm không có đơn | Năm 2025 không có đơn | Chọn năm 2025 | 12 tháng đều doanh thu 0; mọi trạng thái đều 0 đơn | Chưa chạy |
 
-## 10. Luồng đầu cuối (E2E)
+## 10. Thanh toán online (TT)
+
+Điều kiện chung: đăng nhập là khách A; đã cấu hình VNPay sandbox; đơn của khách A ở trạng thái Đã xác nhận với giá chốt 850.000.
 
 | Mã | CN | Tên test case | Điều kiện trước | Các bước | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|---|---|
-| E2E-01 | 6, 10, 11, 12, 19 | Một đơn thành công từ đầu đến cuối | Có dữ liệu thử | Khách A đặt đơn → nhân viên xác nhận với giá 850.000, xe và đội → khách A xem đơn → nhân viên bấm Bắt đầu → bấm Hoàn thành → ghi nhận Đã thanh toán → admin xem thống kê | Đơn lần lượt qua Chờ xác nhận, Đã xác nhận, Đang thực hiện, Hoàn thành; xe và đội Bận rồi về Rảnh; doanh thu tháng tăng 850.000 | Chưa chạy |
+| TT-01 | 21 | Đặt cọc qua VNPay thành công | Đơn Chưa thanh toán | Bấm Thanh toán, chọn Đặt cọc, bấm Tiếp tục; trả bằng thẻ thử trên VNPay | Hộp thoại hiện số tiền cọc 255.000; sau khi trả, màn Kết quả báo thành công 255.000; lịch sử có một dòng VNPay Thành công; thanh toán chuyển Đã cọc | Chưa chạy |
+| TT-02 | 21 | Trả đủ số còn lại qua VNPay | Đơn ở TT-01, đã trả 255.000 | Bấm Thanh toán; trả trên VNPay | Hộp thoại chỉ còn lựa chọn trả đủ 595.000; sau khi trả, tổng đã trả 850.000; thanh toán chuyển Đã thanh toán; nút Thanh toán biến mất | Chưa chạy |
+| TT-03 | 21 | Khách hủy giao dịch trên VNPay | Đơn Chưa thanh toán | Bấm Thanh toán, sang VNPay rồi bấm hủy giao dịch | Màn Kết quả báo thất bại; lịch sử có một dòng VNPay Thất bại; tổng đã trả và trạng thái thanh toán không đổi; vẫn bấm Thanh toán lại được | Chưa chạy |
+| TT-04 | 21 | Thanh toán đơn chưa có giá chốt | Đơn khác của khách A đang Chờ xác nhận | Mở chi tiết đơn; gọi thẳng API tạo giao dịch | Không có nút Thanh toán; API trả mã 409 | Chưa chạy |
+| TT-05 | 21 | Thanh toán đơn của khách khác | Đăng nhập là khách B | Gọi API tạo giao dịch với mã đơn của khách A | Mã 404, không tạo lần thanh toán nào | Chưa chạy |
+| TT-06 | 21 | Kết quả trả về có chữ ký sai | Có một lần thanh toán Đang chờ | Gọi API nhận kết quả với tham số báo thành công nhưng sửa `vnp_SecureHash` | Bị từ chối; lần thanh toán vẫn Đang chờ; tổng đã trả không đổi | Chưa chạy |
+| TT-07 | 21 | Kết quả đến hai lần | Vừa trả thành công một giao dịch | Gọi lại API nhận kết quả với đúng các tham số cũ | Trả về kết quả thành công như lần đầu; lịch sử vẫn chỉ có một dòng; tổng đã trả không tăng | Chưa chạy |
+| TT-08 | 21 | Số tiền VNPay báo không khớp | Có một lần thanh toán Đang chờ 255.000 | Gọi API nhận kết quả với chữ ký hợp lệ nhưng `vnp_Amount` ứng với 100.000 | Bị từ chối; lần thanh toán vẫn Đang chờ | Chưa chạy |
+| TT-09 | 21 | Thanh toán đơn đã trả đủ | Đơn Đã thanh toán | Mở chi tiết đơn; gọi thẳng API tạo giao dịch | Không có nút Thanh toán; API trả mã 409 | Chưa chạy |
+| TT-10 | 20 | Xem lịch sử thanh toán | Đơn có một lần VNPay 255.000 và một lần tiền mặt 300.000 | Khách A mở chi tiết đơn; nhân viên mở cùng đơn ở trang quản trị | Cả hai thấy hai dòng với số tiền, phương thức, thời điểm; tổng đã trả 555.000, còn lại 295.000 | Chưa chạy |
+
+## 11. Luồng đầu cuối (E2E)
+
+| Mã | CN | Tên test case | Điều kiện trước | Các bước | Kết quả mong đợi | Kết quả |
+|---|---|---|---|---|---|---|
+| E2E-01 | 6, 10, 11, 12, 19, 21 | Một đơn thành công từ đầu đến cuối | Có dữ liệu thử, đã cấu hình VNPay sandbox | Khách A đặt đơn → nhân viên xác nhận với giá 850.000, xe và đội → khách A đặt cọc 255.000 qua VNPay → nhân viên bấm Bắt đầu → bấm Hoàn thành → ghi nhận 595.000 tiền mặt → admin xem thống kê | Đơn lần lượt qua Chờ xác nhận, Đã xác nhận, Đang thực hiện, Hoàn thành; thanh toán qua Chưa thanh toán, Đã cọc, Đã thanh toán; xe và đội Bận rồi về Rảnh; doanh thu tháng tăng 850.000 | Chưa chạy |
 | E2E-02 | 6, 8 | Khách đặt rồi hủy | Có dữ liệu thử | Khách A đặt đơn → hủy kèm lý do → nhân viên mở danh sách đơn | Đơn Đã hủy; nhân viên thấy đơn và lý do, không xác nhận được | Chưa chạy |
 | E2E-03 | 10, 13 | Nhân viên hủy đơn đã xác nhận | Có dữ liệu thử | Khách A đặt đơn → nhân viên xác nhận → nhân viên hủy kèm lý do → khách A xem đơn | Đơn Đã hủy; khách thấy lý do; xe và đội vẫn Rảnh và phân công được cho đơn khác | Chưa chạy |

@@ -1,6 +1,6 @@
 # Thiết kế cơ sở dữ liệu
 
-CSDL: MySQL, tên database `moving_service`. Gồm 8 bảng: 6 bảng chính và 2 bảng nối.
+CSDL: MySQL, tên database `moving_service`. Gồm 9 bảng: 7 bảng chính và 2 bảng nối.
 
 Các bảng do Hibernate tự tạo từ các lớp entity trong backend khi chạy lần đầu, không cần viết script SQL.
 
@@ -12,6 +12,8 @@ erDiagram
     vehicle_types ||--o{ vehicles : "gồm"
     vehicle_types ||--o{ orders : "được chọn"
     vehicles ||--o{ orders : "được phân công"
+    orders ||--o{ payments : "được thanh toán"
+    users ||--o{ payments : "ghi nhận"
     orders ||--o{ order_services : "có"
     extra_services ||--o{ order_services : "thuộc"
     orders ||--o{ order_workers : "có"
@@ -24,6 +26,8 @@ erDiagram
 | `vehicle_types` – `vehicles` | 1 – nhiều | Một loại xe có nhiều xe |
 | `vehicle_types` – `orders` | 1 – nhiều | Mỗi đơn chọn một loại xe |
 | `vehicles` – `orders` | 1 – nhiều | Mỗi đơn được phân công một xe |
+| `orders` – `payments` | 1 – nhiều | Một đơn có nhiều lần thanh toán |
+| `users` – `payments` | 1 – nhiều | Một nhân viên ghi nhận nhiều lần thanh toán; thanh toán online không có người ghi nhận |
 | `orders` – `extra_services` | nhiều – nhiều | Qua bảng nối `order_services` |
 | `orders` – `workers` | nhiều – nhiều | Qua bảng nối `order_workers` |
 
@@ -105,19 +109,37 @@ Tài xế và nhân viên bốc xếp. Không có tài khoản đăng nhập.
 | `estimated_price` | DECIMAL(12,0) | Có | | Giá ước tính, hệ thống tính khi đặt |
 | `final_price` | DECIMAL(12,0) | Không | | Giá chốt, nhân viên nhập khi xác nhận |
 | `status` | VARCHAR(20) | Có | Mặc định `PENDING` | Trạng thái đơn, xem mục 3 |
-| `payment_status` | VARCHAR(20) | Có | Mặc định `UNPAID` | Trạng thái thanh toán, xem mục 3 |
+| `payment_status` | VARCHAR(20) | Có | Mặc định `UNPAID` | Trạng thái thanh toán, hệ thống tự tính từ bảng `payments`, xem mục 3 |
 | `vehicle_id` | BIGINT | Không | FK → `vehicles.id` | Xe được phân công, có sau khi xác nhận |
 | `cancel_reason` | VARCHAR(500) | Không | | Lý do hủy |
 | `created_at` | DATETIME | Có | | Thời điểm đặt |
 
-### 2.7. `order_services`: dịch vụ kèm theo của đơn
+### 2.7. `payments`: các lần thanh toán của đơn
+
+Mỗi dòng là một lần khách trả tiền: nhân viên ghi tay (tiền mặt, chuyển khoản) hoặc khách trả online qua VNPay.
+
+| Cột | Kiểu | Bắt buộc | Ràng buộc | Mô tả |
+|---|---|---|---|---|
+| `id` | BIGINT | Có | PK, tự tăng | Mã lần thanh toán |
+| `order_id` | BIGINT | Có | FK → `orders.id` | Đơn được thanh toán |
+| `amount` | DECIMAL(12,0) | Có | | Số tiền (VND) |
+| `method` | VARCHAR(20) | Có | | `CASH`, `TRANSFER` hoặc `VNPAY` |
+| `status` | VARCHAR(20) | Có | | `PENDING`, `SUCCESS` hoặc `FAILED` |
+| `txn_ref` | VARCHAR(50) | Không | UQ | Mã tham chiếu hệ thống gửi sang VNPay; chỉ có với `VNPAY` |
+| `gateway_txn_no` | VARCHAR(50) | Không | | Mã giao dịch VNPay trả về |
+| `note` | VARCHAR(255) | Không | | Ghi chú của nhân viên |
+| `recorded_by` | BIGINT | Không | FK → `users.id` | Nhân viên ghi nhận; trống với thanh toán online |
+| `created_at` | DATETIME | Có | | Thời điểm tạo |
+| `paid_at` | DATETIME | Không | | Thời điểm thanh toán thành công |
+
+### 2.8. `order_services`: dịch vụ kèm theo của đơn
 
 | Cột | Kiểu | Bắt buộc | Ràng buộc | Mô tả |
 |---|---|---|---|---|
 | `order_id` | BIGINT | Có | PK, FK → `orders.id` | Đơn |
 | `extra_service_id` | BIGINT | Có | PK, FK → `extra_services.id` | Dịch vụ kèm theo |
 
-### 2.8. `order_workers`: nhân sự được phân công cho đơn
+### 2.9. `order_workers`: nhân sự được phân công cho đơn
 
 | Cột | Kiểu | Bắt buộc | Ràng buộc | Mô tả |
 |---|---|---|---|---|
@@ -139,6 +161,12 @@ Tài xế và nhân viên bốc xếp. Không có tài khoản đăng nhập.
 | `orders.payment_status` | `UNPAID` | Chưa thanh toán |
 | | `DEPOSITED` | Đã cọc |
 | | `PAID` | Đã thanh toán |
+| `payments.method` | `CASH` | Tiền mặt |
+| | `TRANSFER` | Chuyển khoản |
+| | `VNPAY` | Thanh toán online qua VNPay |
+| `payments.status` | `PENDING` | Đang chờ kết quả từ VNPay |
+| | `SUCCESS` | Thành công |
+| | `FAILED` | Thất bại hoặc khách hủy giao dịch |
 | `vehicles.status` | `AVAILABLE` | Rảnh |
 | | `BUSY` | Đang chạy đơn |
 | | `MAINTENANCE` | Bảo dưỡng hoặc ngừng dùng |
@@ -157,3 +185,7 @@ Tài xế và nhân viên bốc xếp. Không có tài khoản đăng nhập.
 | 3 | Số tiền lưu bằng VND, không có phần thập phân. |
 | 4 | `final_price`, `vehicle_id` và các dòng `order_workers` chỉ có từ khi đơn được xác nhận. |
 | 5 | Xe và nhân sự chuyển `BUSY` khi đơn bắt đầu thực hiện, về `AVAILABLE` khi đơn hoàn thành. |
+| 6 | `orders.payment_status` được tính lại sau mỗi thay đổi ở `payments`: tổng các dòng `SUCCESS` bằng 0 là `UNPAID`, nhỏ hơn `final_price` là `DEPOSITED`, bằng `final_price` là `PAID`. |
+| 7 | Tổng các dòng `SUCCESS` của một đơn không vượt `final_price`. |
+| 8 | Lần ghi tay (`CASH`, `TRANSFER`) được tạo ở trạng thái `SUCCESS`. Lần `VNPAY` được tạo ở `PENDING` và chỉ đổi trạng thái một lần. |
+| 9 | Chỉ xóa được lần ghi tay. Dòng `VNPAY` không bao giờ bị xóa, để đối chiếu với VNPay. |

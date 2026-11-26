@@ -1,6 +1,6 @@
 # Các luồng nghiệp vụ chính
 
-Tài liệu mô tả 9 luồng chính của hệ thống. Mỗi luồng gồm điều kiện trước, các bước của luồng chuẩn (happy case), kết quả và các ngoại lệ.
+Tài liệu mô tả 10 luồng chính của hệ thống. Mỗi luồng gồm điều kiện trước, các bước của luồng chuẩn (happy case), kết quả và các ngoại lệ.
 
 Cột "CN" là số chức năng trong [chuc-nang.md](chuc-nang.md), cột "API" là số API trong [api.md](api.md).
 
@@ -10,11 +10,12 @@ Cột "CN" là số chức năng trong [chuc-nang.md](chuc-nang.md), cột "API"
 | 2 | Đặt dịch vụ | Khách hàng | 5, 6 |
 | 3 | Xác nhận và phân công | Nhân viên, Admin | 9, 10 |
 | 4 | Thực hiện và hoàn thành | Nhân viên, Admin | 11 |
-| 5 | Ghi nhận thanh toán | Nhân viên, Admin | 12 |
+| 5 | Ghi nhận thanh toán | Nhân viên, Admin | 12, 20 |
 | 6 | Hủy đơn | Khách hàng, Nhân viên, Admin | 8, 13 |
 | 7 | Quản lý danh mục | Admin | 14, 15, 16, 17 |
 | 8 | Quản lý tài khoản nhân viên | Admin | 18 |
 | 9 | Xem thống kê | Admin | 19 |
+| 10 | Thanh toán online | Khách hàng | 20, 21 |
 
 ## Tổng quan: vòng đời của một đơn
 
@@ -54,11 +55,14 @@ sequenceDiagram
     H-->>N: Đơn chuyển Đã xác nhận
     K->>H: Xem đơn
     H-->>K: Giá chốt, xe và đội được phân công
+    K->>H: Đặt cọc online qua VNPay
+    H-->>K: Thanh toán của đơn chuyển Đã cọc
     N->>H: Bấm Bắt đầu
     H-->>N: Đơn Đang thực hiện, xe và đội Bận
     N->>H: Bấm Hoàn thành
     H-->>N: Đơn Hoàn thành, xe và đội Rảnh
-    N->>H: Ghi nhận Đã thanh toán
+    N->>H: Ghi nhận số tiền còn lại khách trả bằng tiền mặt
+    H-->>N: Thanh toán của đơn chuyển Đã thanh toán
 ```
 
 ## Luồng 1: Đăng ký và đăng nhập
@@ -144,19 +148,24 @@ Giá luôn do server tính lại khi tạo đơn; giá hiển thị ở bước 
 
 ## Luồng 5: Ghi nhận thanh toán
 
-**Điều kiện trước:** đơn chưa bị hủy.
+Dùng khi khách trả bằng tiền mặt hoặc chuyển khoản trực tiếp cho công ty. Khách tự trả online thì theo luồng 10.
+
+**Điều kiện trước:** đơn đã có giá chốt (Đã xác nhận, Đang thực hiện hoặc Hoàn thành) và còn số tiền chưa trả.
 
 | Bước | Người thực hiện | Hành động | Hệ thống xử lý | API |
 |---|---|---|---|---|
 | 1 | Khách | Trả tiền cọc hoặc trả đủ bằng tiền mặt hay chuyển khoản (ngoài hệ thống) | | |
-| 2 | Nhân viên | Mở chi tiết đơn, chọn Đã cọc hoặc Đã thanh toán, bấm Lưu | Cập nhật trạng thái thanh toán của đơn | 19 |
-| 3 | Khách | Mở chi tiết đơn | Hiển thị trạng thái thanh toán mới | 11 |
+| 2 | Nhân viên | Mở chi tiết đơn, xem tổng đã trả và số còn lại | Trả về đơn kèm lịch sử thanh toán | 14 |
+| 3 | Nhân viên | Nhập số tiền, chọn Tiền mặt hoặc Chuyển khoản, nhập ghi chú nếu cần, bấm Ghi nhận | Kiểm tra số tiền không vượt số còn lại; thêm một lần thanh toán Thành công; tính lại trạng thái thanh toán của đơn | 19 |
+| 4 | Khách | Mở chi tiết đơn | Hiển thị lần thanh toán mới, tổng đã trả và số còn lại | 11 |
 
-**Kết quả:** trạng thái thanh toán của đơn phản ánh số tiền khách đã trả.
+**Kết quả:** lịch sử thanh toán có thêm một dòng; trạng thái thanh toán của đơn là Đã cọc nếu còn nợ, Đã thanh toán nếu đã trả đủ.
 
 | Ngoại lệ | Hệ thống phản hồi |
 |---|---|
-| Cập nhật thanh toán cho đơn Đã hủy | Báo lỗi, không cập nhật |
+| Đơn chưa có giá chốt hoặc đã hủy | Báo lỗi, không ghi nhận |
+| Số tiền bằng 0, âm hoặc lớn hơn số còn lại | Báo lỗi, không ghi nhận |
+| Nhân viên ghi nhầm | Bấm Xóa ở dòng ghi nhầm (API 41); hệ thống tính lại trạng thái thanh toán. Lần thanh toán qua VNPay không xóa được |
 
 Trạng thái thanh toán độc lập với trạng thái đơn: khách có thể cọc trước khi chuyển và trả đủ sau khi hoàn thành.
 
@@ -178,6 +187,8 @@ Trạng thái thanh toán độc lập với trạng thái đơn: khách có th�
 | Không nhập lý do | Báo lỗi, không hủy |
 
 Xe và đội chỉ chuyển Bận khi đơn bắt đầu thực hiện, nên hủy đơn Đã xác nhận không cần trả lại trạng thái cho xe và đội.
+
+Hệ thống không có chức năng hoàn tiền. Nếu đơn bị hủy đã có lần thanh toán thành công, nhân viên hoàn tiền cho khách ngoài hệ thống và ghi rõ trong lý do hủy; lịch sử thanh toán của đơn được giữ nguyên.
 
 ## Luồng 7: Quản lý danh mục
 
@@ -231,3 +242,52 @@ Sửa đơn giá không ảnh hưởng tới các đơn đã đặt, vì giá ư
 **Kết quả:** admin thấy doanh thu 12 tháng và số đơn theo trạng thái của năm đã chọn.
 
 Doanh thu chỉ tính đơn Hoàn thành, lấy theo giá chốt và xếp vào tháng của ngày chuyển. Năm không có đơn thì cả 12 tháng hiển thị 0.
+
+## Luồng 10: Thanh toán online
+
+Khách tự trả tiền cọc hoặc trả đủ qua cổng VNPay.
+
+**Điều kiện trước:** khách đã đăng nhập; đơn của khách đã có giá chốt (Đã xác nhận, Đang thực hiện hoặc Hoàn thành) và còn số tiền chưa trả.
+
+```mermaid
+sequenceDiagram
+    actor K as Khách hàng
+    participant G as Giao diện
+    participant H as Backend
+    participant V as VNPay
+
+    K->>G: Bấm Thanh toán, chọn đặt cọc hoặc trả đủ
+    G->>H: API 42: tạo giao dịch
+    H-->>G: Đường dẫn sang VNPay
+    G->>V: Chuyển trình duyệt sang VNPay
+    K->>V: Nhập thông tin thẻ và xác nhận
+    V-->>G: Chuyển về màn Kết quả thanh toán, kèm tham số kết quả
+    G->>H: API 43: gửi lại các tham số
+    H-->>G: Thành công hoặc thất bại
+    V->>H: API 44: thông báo kết quả (khi backend có địa chỉ công khai)
+```
+
+| Bước | Người thực hiện | Hành động | Hệ thống xử lý | API |
+|---|---|---|---|---|
+| 1 | Khách | Mở chi tiết đơn, bấm Thanh toán | Hiện hộp thoại với hai lựa chọn và số tiền của từng lựa chọn: đặt cọc (30% giá chốt) hoặc trả đủ số còn lại | 11 |
+| 2 | Khách | Chọn một lựa chọn, bấm Tiếp tục | Tính số tiền ở server; tạo một lần thanh toán Đang chờ với mã tham chiếu riêng; ký và trả về đường dẫn sang VNPay | 42 |
+| 3 | Hệ thống | | Chuyển trình duyệt của khách sang trang thanh toán của VNPay | |
+| 4 | Khách | Nhập thông tin thẻ và xác nhận trên trang của VNPay | VNPay xử lý giao dịch (ngoài hệ thống) | |
+| 5 | VNPay | Chuyển trình duyệt về màn Kết quả thanh toán | Màn này gửi các tham số nhận được lên server | 43 |
+| 6 | Hệ thống | | Xác minh chữ ký, mã tham chiếu và số tiền; chuyển lần thanh toán sang Thành công; tính lại trạng thái thanh toán của đơn | 43 |
+| 7 | Khách | Xem kết quả, bấm Về chi tiết đơn | Hiển thị lần thanh toán mới trong lịch sử, tổng đã trả và số còn lại | 11 |
+
+**Kết quả:** lịch sử thanh toán có thêm một lần VNPay Thành công; đơn chuyển Đã cọc hoặc Đã thanh toán.
+
+| Ngoại lệ | Hệ thống phản hồi |
+|---|---|
+| Khách hủy giao dịch hoặc thẻ bị từ chối trên VNPay | Lần thanh toán chuyển Thất bại; trạng thái thanh toán của đơn không đổi; khách có thể bấm Thanh toán lại |
+| Khách đóng trình duyệt, không quay về | Lần thanh toán ở lại trạng thái Đang chờ và không được tính vào tổng đã trả. Nếu backend có địa chỉ công khai, VNPay vẫn báo kết quả qua API 44 |
+| Chữ ký sai, mã tham chiếu không tồn tại hoặc số tiền không khớp | Từ chối; lần thanh toán giữ nguyên |
+| Kết quả đến hai lần (cả API 43 và 44) | Lần thanh toán chỉ đổi trạng thái một lần; lời gọi sau trả về kết quả đã ghi |
+| Đơn đã trả đủ, chưa có giá chốt hoặc đã hủy | Không hiện nút Thanh toán; gọi thẳng API thì báo lỗi |
+| Chọn đặt cọc khi đơn đã có lần thanh toán thành công | Chỉ còn lựa chọn trả đủ số còn lại |
+
+Số tiền luôn do server tính; giao diện chỉ gửi lựa chọn đặt cọc hay trả đủ.
+
+Khi chạy trên máy cá nhân, VNPay không gọi được API 44 vào `localhost`, nên kết quả được ghi nhận ở bước 6 qua API 43.

@@ -461,6 +461,84 @@
   white-space: nowrap;
 }
 
+.check-list.radio .check-box {
+  border-radius: 50%;
+}
+
+/* PaymentHistory: lịch sử thanh toán của đơn */
+.payment-history .payment-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #eef0ef;
+}
+
+.payment-history .payment-sub {
+  color: #6c757d;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.payment-history .payment-side {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  white-space: nowrap;
+}
+
+.payment-history .payment-amount {
+  font-weight: 600;
+}
+
+.payment-history .price-summary {
+  margin-top: 0.75rem;
+}
+
+/* PaymentResult: kết quả thanh toán sau khi quay về từ VNPay */
+.payment-result {
+  max-width: 520px;
+  margin: 2rem auto;
+  padding: 2rem;
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.6rem;
+  text-align: center;
+}
+
+.payment-result .result-icon {
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  font-size: 2rem;
+  line-height: 4rem;
+  color: #fff;
+}
+
+.payment-result .result-icon.ok {
+  background: #2e8b47;
+}
+
+.payment-result .result-icon.fail {
+  background: #c0392b;
+}
+
+.payment-result .info-list {
+  text-align: left;
+  padding: 1rem 0;
+  border-top: 1px solid #dee2e6;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.payment-result .result-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
 /* Trang giới thiệu bộ component */
 .sheet {
   max-width: 1180px;

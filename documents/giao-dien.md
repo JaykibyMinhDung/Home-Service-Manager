@@ -1,6 +1,6 @@
 # Thiết kế giao diện
 
-Ảnh mockup của 15 màn hình, kèm 3 ảnh trạng thái phụ (hai hộp thoại, một bước xử lý đơn) và 1 ảnh tổng hợp bộ component dùng chung. Ảnh nằm trong thư mục [giao-dien](giao-dien/), chiều rộng 1280px.
+Ảnh mockup của 16 màn hình, kèm 4 ảnh trạng thái phụ (ba hộp thoại, một bước xử lý đơn) và 1 ảnh tổng hợp bộ component dùng chung. Ảnh nằm trong thư mục [giao-dien](giao-dien/), chiều rộng 1280px.
 
 Số màn hình theo [chuc-nang.md](chuc-nang.md).
 
@@ -30,13 +30,13 @@ node documents/giao-dien/mockup/xuat-anh.mjs
 
 | Component | Dùng để | Màn hình dùng |
 |---|---|---|
-| `CustomerLayout` | Bố cục trang khách hàng: thanh điều hướng trên cùng | 3, 4, 5, 6, 7 |
+| `CustomerLayout` | Bố cục trang khách hàng: thanh điều hướng trên cùng | 3, 4, 5, 6, 7, 16 |
 | `AdminLayout` | Bố cục trang quản trị: menu bên trái hiển thị theo vai trò | 3, 8, 9, 10, 11, 12, 13, 14, 15 |
 | `AuthCard` | Khung trang đăng nhập và đăng ký | 1, 2 |
 | `PageHeader` | Tiêu đề trang, dòng mô tả, nút thao tác chính | 3 đến 15 |
 | `SectionCard` | Thẻ nội dung có tiêu đề | 3, 4, 5, 7, 9, 15 |
 | `FormField` | Nhãn, ô nhập, gợi ý và thông báo lỗi | 1, 2, 3, 5, 7, 9, 10 đến 14 |
-| `CheckList` | Chọn nhiều mục: dịch vụ kèm theo, nhân sự | 5, 9 |
+| `CheckList` | Chọn nhiều mục (dịch vụ kèm theo, nhân sự) hoặc chọn một mục (cách thanh toán) | 5, 7, 9 |
 | `Alert` | Thông báo thành công hoặc lỗi | 1, 2, 3, 7 |
 | `DataTable` | Bảng dữ liệu, nút thao tác trên từng dòng, trạng thái trống | 6, 8, 10, 11, 12, 13, 14, 15 |
 | `FilterTabs` | Lọc danh sách theo trạng thái, kèm số lượng | 6, 8 |
@@ -45,10 +45,12 @@ node documents/giao-dien/mockup/xuat-anh.mjs
 | `OrderInfo` | Thông tin chuyển nhà của một đơn | 7, 9 |
 | `CrewInfo` | Xe và đội vận chuyển được phân công | 7, 9 |
 | `PriceSummary` | Bảng tính giá từng khoản và tổng | 5, 7, 9 |
+| `PaymentHistory` | Lịch sử thanh toán của đơn: từng lần trả, tổng đã trả, số còn lại | 7, 9 |
+| `PaymentResult` | Thông báo kết quả sau khi quay về từ VNPay | 16 |
 | `PriceCard` | Thẻ giá loại xe và dịch vụ ở trang chủ | 4 |
 | `StatCard` | Ô số liệu tổng hợp | 15 |
 | `BarChart` | Biểu đồ cột doanh thu theo tháng | 15 |
-| `Dialog` | Hộp thoại thêm, sửa, xác nhận xóa, nhập lý do hủy | 7, 9, 10 đến 14 |
+| `Dialog` | Hộp thoại thêm, sửa, xác nhận xóa, nhập lý do hủy, chọn cách thanh toán | 7, 9, 10 đến 14 |
 
 Trong ứng dụng Angular hiện mới có `CustomerLayout` và `AdminLayout`. Các component còn lại sẽ được tạo trong `frontend/src/app/shared` khi code màn hình đầu tiên dùng tới chúng.
 
@@ -88,13 +90,23 @@ Bảng giá ước tính bên phải cập nhật mỗi khi khách đổi thông
 
 ### Màn 7: Chi tiết đơn
 
-Đơn đã xác nhận: khách thấy giá chốt, xe và đội được phân công.
+Đơn đã xác nhận: khách thấy giá chốt, xe và đội được phân công, lịch sử thanh toán và nút Thanh toán online khi còn tiền chưa trả.
 
 ![Chi tiết đơn của khách](giao-dien/07-chi-tiet-don-khach.png)
 
 Đơn đang chờ xác nhận có nút Hủy đơn; bấm vào mở hộp thoại nhập lý do.
 
 ![Hộp thoại hủy đơn](giao-dien/07b-huy-don.png)
+
+Bấm Thanh toán online mở hộp thoại chọn đặt cọc hoặc trả đủ. Khi đơn đã có lần thanh toán thành công thì chỉ còn lựa chọn trả đủ số còn lại.
+
+![Hộp thoại chọn cách thanh toán](giao-dien/07c-chon-cach-thanh-toan.png)
+
+### Màn 16: Kết quả thanh toán
+
+VNPay chuyển khách về màn này sau khi trả tiền. Khi thất bại, màn dùng cùng bố cục với biểu tượng đỏ và nút thử lại.
+
+![Kết quả thanh toán](giao-dien/16-ket-qua-thanh-toan.png)
 
 ## 5. Màn hình của nhân viên và admin
 
@@ -110,7 +122,7 @@ Cột bên phải đổi theo trạng thái của đơn. Đơn chờ xác nhận
 
 ![Xử lý đơn chờ xác nhận](giao-dien/09-xu-ly-don-cho-xac-nhan.png)
 
-Đơn đã xác nhận: bắt đầu thực hiện, hủy đơn và ghi nhận thanh toán. Khi đơn đang thực hiện, nút Bắt đầu thực hiện được thay bằng nút Hoàn thành.
+Đơn đã xác nhận: bắt đầu thực hiện, hủy đơn, xem lịch sử thanh toán và ghi nhận tiền khách trả bằng tiền mặt hoặc chuyển khoản. Lần ghi tay có nút Xóa; lần thanh toán qua VNPay thì không. Khi đơn đang thực hiện, nút Bắt đầu thực hiện được thay bằng nút Hoàn thành.
 
 ![Xử lý đơn đã xác nhận](giao-dien/09b-xu-ly-don-da-xac-nhan.png)
 

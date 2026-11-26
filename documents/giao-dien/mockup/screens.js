@@ -48,7 +48,15 @@
       { name: 'Lý Minh Tuấn', position: 'Bốc xếp' },
       { name: 'Vũ Đức Long', position: 'Bốc xếp' },
     ],
+    // Lịch sử thanh toán, mới nhất trước: đã trả 355.000 trên giá chốt 850.000.
+    payments: [
+      { method: 'TRANSFER', time: '27/11/2026 09:00', by: 'Lê Thu Hà', amount: 100000, status: 'SUCCESS' },
+      { method: 'VNPAY', time: '26/11/2026 10:15', amount: 255000, status: 'SUCCESS' },
+    ],
   };
+
+  // Đơn đã xác nhận nhưng chưa trả gì: dùng cho hộp thoại chọn cách thanh toán.
+  const unpaidOrder = { ...confirmedOrder, payment: 'UNPAID', payments: [] };
 
   const route = (from, to) => `${from}<div class="cell-sub">đến ${to}</div>`;
   const when = (date, time) => `${date}<div class="cell-sub">${time}</div>`;
@@ -75,6 +83,17 @@
     });
   }
 
+  /* Thẻ Thanh toán ở trang khách: lịch sử, và nút thanh toán online khi đơn còn tiền chưa trả. */
+  function customerPaymentCard(order) {
+    const paid = (order.payments ?? []).reduce((sum, payment) => sum + payment.amount, 0);
+    const canPay = order.final != null && paid < order.final;
+    const payButton = canPay
+      ? `<button type="button" class="btn btn-primary w-100 mt-3">Thanh toán online</button>
+         <p class="text-secondary small mt-2 mb-0">Thanh toán qua cổng VNPay. Bạn cũng có thể trả tiền mặt hoặc chuyển khoản cho nhân viên.</p>`
+      : '';
+    return UI.sectionCard({ title: 'Thanh toán', body: UI.paymentHistory(order) + payButton });
+  }
+
   function customerOrderDetail(order, actions, note) {
     return UI.customerLayout({
       active: 'Đơn của tôi',
@@ -87,7 +106,7 @@
             ${UI.sectionCard({ title: 'Thông tin chuyển nhà', body: UI.orderInfo(order) })}
             ${UI.sectionCard({ title: 'Xe và đội vận chuyển', body: UI.crewInfo(order) })}
           </div>
-          <div class="col-lg-5">${costCard(order)}</div>
+          <div class="col-lg-5">${costCard(order)}${customerPaymentCard(order)}</div>
         </div>`,
     });
   }
@@ -145,7 +164,7 @@
   window.SCREENS = {
     '00-component-chung': {
       title: 'Bộ component dùng chung',
-      height: 1900,
+      height: 2100,
       render: () => `
         <div class="sheet">
           <h1 class="page-title">Bộ component dùng chung</h1>
@@ -210,10 +229,13 @@
             </div>
           </div>
 
-          <h2>Thông tin đơn <span class="sheet-name">OrderInfo, CrewInfo</span></h2>
+          <h2>Thông tin đơn và thanh toán <span class="sheet-name">OrderInfo, CrewInfo, PaymentHistory</span></h2>
           <div class="row gx-3 gy-0">
             <div class="col-7">${UI.sectionCard({ title: 'Thông tin chuyển nhà', body: UI.orderInfo(confirmedOrder) })}</div>
-            <div class="col-5">${UI.sectionCard({ title: 'Xe và đội vận chuyển', body: UI.crewInfo(confirmedOrder) })}</div>
+            <div class="col-5">
+              ${UI.sectionCard({ title: 'Xe và đội vận chuyển', body: UI.crewInfo(confirmedOrder) })}
+              ${UI.sectionCard({ title: 'Thanh toán', body: UI.paymentHistory(confirmedOrder, { deletable: true }) })}
+            </div>
           </div>
         </div>`,
     },
@@ -395,7 +417,7 @@
 
     '07-chi-tiet-don-khach': {
       title: 'Chi tiết đơn (khách)',
-      height: 860,
+      height: 1070,
       render: () =>
         customerOrderDetail(
           confirmedOrder,
@@ -406,7 +428,7 @@
 
     '07b-huy-don': {
       title: 'Hủy đơn (hộp thoại)',
-      height: 760,
+      height: 860,
       render: () =>
         customerOrderDetail(
           pendingOrder,
@@ -418,6 +440,27 @@
           confirmLabel: 'Hủy đơn',
           cancelLabel: 'Không hủy',
           danger: true,
+        }),
+    },
+
+    '07c-chon-cach-thanh-toan': {
+      title: 'Chọn cách thanh toán (hộp thoại)',
+      height: 960,
+      render: () =>
+        customerOrderDetail(unpaidOrder, UI.button('Quay lại danh sách', 'outline-secondary')) +
+        UI.dialog({
+          title: 'Thanh toán đơn DH0012',
+          body: `
+            <label class="form-label">Bạn muốn trả bao nhiêu?</label>
+            ${UI.checkList(
+              [
+                { label: 'Đặt cọc 30% giá chốt', note: money(255000), checked: true },
+                { label: 'Trả đủ số còn lại', note: money(850000) },
+              ],
+              { radio: true },
+            )}
+            <p class="text-secondary small mt-3 mb-0">Bạn sẽ được chuyển sang cổng thanh toán VNPay, trả xong sẽ tự quay về trang này.</p>`,
+          confirmLabel: 'Tiếp tục',
         }),
     },
 
@@ -480,7 +523,7 @@
 
     '09b-xu-ly-don-da-xac-nhan': {
       title: 'Chi tiết và xử lý đơn: tiến độ và thanh toán',
-      height: 940,
+      height: 1230,
       render: () =>
         staffOrderDetail(
           confirmedOrder,
@@ -495,8 +538,14 @@
           ${UI.sectionCard({
             title: 'Thanh toán',
             body: `
-              ${UI.formField({ label: 'Trạng thái thanh toán', value: 'Đã cọc', options: ['Chưa thanh toán', 'Đã cọc', 'Đã thanh toán'] })}
-              ${UI.button('Lưu thanh toán', 'outline-primary')}`,
+              ${UI.paymentHistory(confirmedOrder, { deletable: true })}
+              <hr />
+              <div class="row gx-3 gy-0">
+                <div class="col-6">${UI.formField({ label: 'Số tiền khách trả', value: '495.000', suffix: 'đ' })}</div>
+                <div class="col-6">${UI.formField({ label: 'Phương thức', value: 'Tiền mặt', options: ['Tiền mặt', 'Chuyển khoản'] })}</div>
+              </div>
+              ${UI.formField({ label: 'Ghi chú', placeholder: 'Không bắt buộc' })}
+              ${UI.button('Ghi nhận thanh toán', 'outline-primary')}`,
           })}`,
         ),
     },
@@ -635,6 +684,29 @@
             })}`,
         });
       },
+    },
+
+    '16-ket-qua-thanh-toan': {
+      title: 'Kết quả thanh toán',
+      height: 760,
+      render: () =>
+        UI.customerLayout({
+          active: 'Đơn của tôi',
+          content: UI.paymentResult({
+            success: true,
+            title: 'Thanh toán thành công',
+            message: 'Cảm ơn bạn. Khoản đặt cọc đã được ghi nhận cho đơn DH0012.',
+            details: [
+              ['Đơn', 'DH0012'],
+              ['Số tiền', `<strong>${money(255000)}</strong>`],
+              ['Phương thức', 'VNPay'],
+              ['Mã giao dịch', '14725836'],
+              ['Thời điểm', '10:15 ngày 26/11/2026'],
+              ['Còn phải trả', money(595000)],
+            ],
+            actions: `${UI.button('Về chi tiết đơn')} ${UI.button('Đơn của tôi', 'outline-secondary')}`,
+          }),
+        }),
     },
   };
 })();

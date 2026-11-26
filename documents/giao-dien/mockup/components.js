@@ -34,6 +34,11 @@
       MAINTENANCE: ['Bảo dưỡng', 'muted'],
       INACTIVE: ['Đã nghỉ', 'muted'],
     },
+    transaction: {
+      PENDING: ['Đang chờ', 'warning'],
+      SUCCESS: ['Thành công', 'success'],
+      FAILED: ['Thất bại', 'danger'],
+    },
     offer: { true: ['Đang cung cấp', 'success'], false: ['Ngừng cung cấp', 'muted'] },
     account: { true: ['Hoạt động', 'success'], false: ['Đã khóa', 'danger'] },
   };
@@ -80,7 +85,8 @@
 
   /* ---------- CheckList ---------- */
 
-  function checkList(items) {
+  /* radio = true: chỉ chọn một mục, ô chọn hình tròn. */
+  function checkList(items, { radio = false } = {}) {
     const rows = items
       .map(
         (item) => `
@@ -90,7 +96,7 @@
         </div>`,
       )
       .join('');
-    return `<div class="check-list">${rows}</div>`;
+    return `<div class="check-list${radio ? ' radio' : ''}">${rows}</div>`;
   }
 
   /* ---------- PageHeader ---------- */
@@ -214,6 +220,62 @@
       ['Xe', esc(order.vehicle)],
       ['Đội vận chuyển', order.workers.map((worker) => `${esc(worker.name)} (${esc(worker.position)})`).join('<br />')],
     ]);
+  }
+
+  /* ---------- PaymentHistory: lịch sử thanh toán của đơn, dùng ở cả trang khách và trang quản trị ---------- */
+
+  const PAYMENT_METHODS = { CASH: 'Tiền mặt', TRANSFER: 'Chuyển khoản', VNPAY: 'VNPay' };
+
+  /* deletable = true: nhân viên thấy nút Xóa ở các lần ghi tay. */
+  function paymentHistory(order, { deletable = false } = {}) {
+    if (order.final == null) {
+      return '<p class="text-secondary mb-0">Thanh toán được sau khi đơn được xác nhận và có giá chốt.</p>';
+    }
+    const payments = order.payments ?? [];
+    const rows = payments.length
+      ? payments
+          .map(
+            (payment) => `
+          <div class="payment-row">
+            <div>
+              ${PAYMENT_METHODS[payment.method]}
+              <div class="payment-sub">${esc(payment.time)}</div>
+              ${payment.by ? `<div class="payment-sub">${esc(payment.by)} ghi nhận</div>` : ''}
+            </div>
+            <div class="payment-side">
+              <span class="payment-amount">${money(payment.amount)}</span>
+              ${statusBadge('transaction', payment.status)}
+              ${deletable && payment.method !== 'VNPAY' ? button('Xóa', 'outline-danger', 'sm') : ''}
+            </div>
+          </div>`,
+          )
+          .join('')
+      : '<p class="text-secondary">Chưa có lần thanh toán nào.</p>';
+    const paid = payments
+      .filter((payment) => payment.status === 'SUCCESS')
+      .reduce((sum, payment) => sum + payment.amount, 0);
+    return `
+      <div class="payment-history">
+        ${rows}
+        <div class="price-summary">
+          <div class="price-line"><span>Giá chốt</span><span>${money(order.final)}</span></div>
+          <div class="price-line"><span>Đã trả</span><span>${money(paid)}</span></div>
+          <div class="price-total"><span>Còn lại</span><span class="amount">${money(order.final - paid)}</span></div>
+        </div>
+      </div>`;
+  }
+
+  /* ---------- PaymentResult: kết quả sau khi quay về từ VNPay ---------- */
+
+  function paymentResult({ success, title, message, details, actions }) {
+    return `
+      <div class="payment-result">
+        <div class="result-icon ${success ? 'ok' : 'fail'}">${success ? '&#10003;' : '&#10005;'}</div>
+        <h1 class="h4 mb-2">${esc(title)}</h1>
+        <p class="text-secondary mb-4">${esc(message)}</p>
+        ${infoList(details)}
+        <div class="result-actions">${actions}</div>
+      </div>`;
   }
 
   /* ---------- StatCard, BarChart ---------- */
@@ -364,6 +426,8 @@
     orderInfo,
     orderSteps,
     pageHeader,
+    paymentHistory,
+    paymentResult,
     priceCard,
     priceSummary,
     rowActions,

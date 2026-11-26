@@ -5,12 +5,13 @@ Hệ thống quản lý dịch vụ chuyển nhà. Đồ án làm trong 1 tháng
 ## 1. Phạm vi
 
 - Nguồn sự thật là thư mục `documents/`. Đọc file liên quan trước khi code một chức năng:
-  - `chuc-nang.md`: 19 chức năng, 15 màn hình, phần ngoài phạm vi.
-  - `luong-chinh.md`: 9 luồng nghiệp vụ và ngoại lệ.
-  - `api.md`: 40 API, cấu trúc dữ liệu, quy tắc nghiệp vụ.
-  - `co-so-du-lieu.md`: 8 bảng.
-  - `test-case.md`: 88 test case và kết quả chạy.
+  - `chuc-nang.md`: 21 chức năng, 16 màn hình, quy tắc thanh toán, phần ngoài phạm vi.
+  - `luong-chinh.md`: 10 luồng nghiệp vụ và ngoại lệ.
+  - `api.md`: 44 API, cấu trúc dữ liệu, quy tắc nghiệp vụ, cấu hình VNPay.
+  - `co-so-du-lieu.md`: 9 bảng.
+  - `test-case.md`: 101 test case và kết quả chạy.
   - `giao-dien.md`: ảnh mockup từng màn và bộ component chung.
+  - `theo-doi-tien-do.xlsx`: bảng theo dõi tiến độ do người dùng tự nhập. Không sửa file này khi chưa được yêu cầu.
 - Không thêm chức năng, bảng, API, màn hình hay thư viện ngoài tài liệu khi chưa hỏi người dùng. Mục "Ngoài phạm vi" trong `chuc-nang.md` là những thứ đã quyết định không làm.
 - Khi có hai cách làm, chọn cách ít code và ít khái niệm hơn. Không thêm lớp trừu tượng cho nhu cầu chưa có.
 - Code thay đổi hành vi thì sửa tài liệu tương ứng trong cùng lượt làm việc. Tài liệu và code không được lệch nhau.
@@ -33,7 +34,7 @@ Mỗi module là một package trong `com.movingservice`, chứa đủ entity, r
 | `user` | Tài khoản, hồ sơ, tài khoản nhân viên |
 | `catalog` | Loại xe, dịch vụ kèm theo |
 | `fleet` | Xe, đội vận chuyển |
-| `order` | Đơn, tính giá, xử lý đơn, thanh toán |
+| `order` | Đơn, tính giá, xử lý đơn, thanh toán và tích hợp VNPay |
 | `report` | Thống kê |
 | `common` | Lỗi và phần dùng chung |
 
@@ -55,7 +56,10 @@ src/app/features/   Mỗi nhóm màn hình một thư mục
 - Controller nhận và trả `record` DTO, không trả entity. DTO của tài khoản không bao giờ chứa mật khẩu.
 - Kiểm tra dữ liệu vào bằng `@Valid` và annotation trên record, thông báo lỗi viết bằng tiếng Việt.
 - Lỗi nghiệp vụ ném `ApiException` (`badRequest`, `notFound`, `conflict`). Mọi lỗi trả về dạng `{ "message": "..." }`.
-- Phân quyền theo đường dẫn, khai báo một chỗ trong `SecurityConfig`: `/api/admin/**` cho admin, `/api/staff/**` cho nhân viên và admin, `/api/orders/**` cho khách. API mới phải nằm đúng tiền tố, không dùng `@PreAuthorize` rải rác.
+- Phân quyền theo đường dẫn, khai báo một chỗ trong `SecurityConfig`: `/api/admin/**` cho admin, `/api/staff/**` cho nhân viên và admin, `/api/orders/**` cho khách, `/api/payments/vnpay/**` công khai. API mới phải nằm đúng tiền tố, không dùng `@PreAuthorize` rải rác.
+- Hai API công khai của VNPay (nhận kết quả và IPN) phải xác minh chữ ký `vnp_SecureHash`, mã tham chiếu và số tiền trước khi đổi bất cứ dữ liệu nào, và cho cùng kết quả khi bị gọi lặp lại.
+- Số tiền thanh toán luôn tính ở server từ giá chốt và các lần đã trả; không nhận số tiền thanh toán online từ giao diện.
+- `orders.payment_status` chỉ được ghi bởi đoạn tính lại từ bảng `payments`; không có API nào đặt thẳng giá trị này.
 - Kiểm tra quyền trên dữ liệu (khách chỉ thấy đơn của mình) làm trong service; đơn không thuộc về người gọi thì trả 404.
 - Thao tác ghi đặt trong `@Transactional`.
 - Cột enum lưu chuỗi: `@Enumerated(EnumType.STRING)` kèm `@JdbcTypeCode(SqlTypes.VARCHAR)`.
@@ -93,7 +97,7 @@ Chạy từ thư mục gốc của dự án.
 | Build frontend | `npm --prefix frontend run build` |
 
 - Backend dùng cổng 8090 vì cổng 8080 và 8081 trên máy này đã có chương trình khác dùng. Không đổi lại.
-- Kiểm thử backend chạy trên H2 trong bộ nhớ, không cần MySQL.
+- Kiểm thử backend chạy trên H2 trong bộ nhớ, không cần MySQL, và không gọi ra VNPay: kiểm thử tự ký tham số bằng khóa giả trong cấu hình test.
 
 ## 7. Kiểm thử và báo cáo
 
@@ -104,7 +108,8 @@ Chạy từ thư mục gốc của dự án.
 
 ## 8. Không được làm
 
-- Không ghi mật khẩu MySQL thật, khóa hay token thật vào file được git theo dõi. Mật khẩu MySQL truyền qua biến môi trường `DB_PASSWORD`.
+- Không ghi mật khẩu MySQL thật, khóa hay token thật vào file được git theo dõi. Mật khẩu MySQL truyền qua biến môi trường `DB_PASSWORD`; mã website và khóa bí mật của VNPay truyền qua `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET`.
+- Chỉ dùng môi trường sandbox của VNPay và thẻ thử nghiệm. Không trỏ sang cổng thanh toán thật.
 - Không commit, push, đổi nhánh hay xóa dữ liệu khi người dùng chưa yêu cầu.
 - Không sửa `backend/target/`, `frontend/dist/`, `frontend/node_modules/`.
 - Không nâng phiên bản Spring Boot, Angular hay thư viện khi chưa hỏi.

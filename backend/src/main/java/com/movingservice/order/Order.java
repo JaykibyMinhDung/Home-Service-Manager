@@ -105,6 +105,7 @@ public class Order {
     @Column(nullable = false, length = 20)
     private Status status = Status.PENDING;
 
+    /** Hệ thống tự tính từ tổng các lần thanh toán SUCCESS trong bảng payments; không ai chọn tay. */
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 20)
