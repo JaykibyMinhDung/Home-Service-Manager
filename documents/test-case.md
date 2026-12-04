@@ -19,6 +19,8 @@ Tổng cộng 101 test case, chia 9 nhóm. Cột "CN" là số chức năng tron
 
 Cập nhật ngày 28/11/2026. Nhóm DH, XL, TT đã có kiểm thử tự động ở mức API; phần hiển thị trên giao diện của các test case đó và nhóm E2E chưa được chạy đủ. QT-03, QT-07, QT-11, QT-14 chưa chạy.
 
+Ngày 05/12/2026 đã thử TT-01 với cổng VNPay sandbox thật: hệ thống tạo giao dịch và chuyển sang VNPay đúng, nhưng VNPay trả lỗi 71 "Website này chưa được phê duyệt" cho mã website đang cấu hình, nên chưa đi tiếp được tới bước trả tiền. Kết quả nhóm TT vì vậy vẫn là kết quả với VNPay giả lập.
+
 ### Giá trị của cột "Kết quả"
 
 | Giá trị | Ý nghĩa |
@@ -120,9 +122,9 @@ Nhóm TT cần tài khoản VNPay sandbox: đặt mã website và khóa bí mậ
 | DH-09 | 7 | Danh sách đơn của tôi | Khách A có 2 đơn, khách B có 1 đơn | Đăng nhập là khách A, mở Đơn của tôi | Thấy đúng 2 đơn của khách A, đơn mới nhất ở trên | Đạt (tự động) |
 | DH-10 | 7 | Lọc đơn theo trạng thái | Khách A có đơn Chờ xác nhận và đơn Đã hủy | Chọn lọc Đã hủy | Chỉ thấy đơn Đã hủy | Đạt (tự động) |
 | DH-11 | 7 | Xem chi tiết đơn đã xác nhận | Đơn của khách A đã được xác nhận | Mở chi tiết đơn | Thấy giá chốt, biển số xe, tên các nhân sự được phân công | Đạt (tự động) |
-| DH-12 | 8 | Khách hủy đơn Chờ xác nhận | Khách A có đơn Chờ xác nhận | Mở đơn, bấm Hủy, nhập lý do, xác nhận | Đơn chuyển Đã hủy, hiện lý do | Đạt (tự động) |
+| DH-12 | 8 | Khách hủy đơn Chờ xác nhận | Khách A có đơn Chờ xác nhận | Mở đơn, bấm Hủy, nhập lý do, xác nhận | Đơn chuyển Đã hủy, hiện lý do | Đạt (tự động, trình duyệt) |
 | DH-13 | 8 | Khách hủy đơn Đã xác nhận | Đơn của khách A đã được xác nhận | Gọi `POST /api/orders/{id}/cancel` | Mã 409, đơn giữ trạng thái Đã xác nhận | Đạt (tự động) |
-| DH-14 | 8 | Hủy đơn không nhập lý do | Khách A có đơn Chờ xác nhận | Bấm Hủy, để trống lý do | Báo lỗi, đơn không bị hủy | Đạt (tự động) |
+| DH-14 | 8 | Hủy đơn không nhập lý do | Khách A có đơn Chờ xác nhận | Bấm Hủy, để trống lý do | Báo lỗi, đơn không bị hủy | Đạt (tự động, trình duyệt) |
 
 ## 7. Xử lý đơn (XL)
 

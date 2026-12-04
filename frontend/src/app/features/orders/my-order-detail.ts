@@ -51,7 +51,8 @@ export class MyOrderDetail {
     reason: ['', [Validators.required, Validators.maxLength(500)]],
   });
 
-  protected readonly heading = computed(() => `Đơn ${orderCode(this.id)}`);
+  protected readonly code = orderCode(this.id);
+  protected readonly heading = `Đơn ${this.code}`;
 
   protected readonly canPay = computed(() => {
     const order = this.order();

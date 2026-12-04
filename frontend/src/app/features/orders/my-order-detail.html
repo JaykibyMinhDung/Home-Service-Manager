@@ -1,4 +1,4 @@
-<app-page-header [heading]="heading()">
+<app-page-header [heading]="heading">
   <a class="btn btn-outline-secondary" routerLink="/my-orders">Quay lại danh sách</a>
   @if (order()?.status === 'PENDING') {
     <button type="button" class="btn btn-outline-danger" (click)="openCancel()">Hủy đơn</button>
@@ -63,7 +63,7 @@
 
 @if (cancelOpen()) {
   <app-dialog
-    [heading]="'Hủy ' + heading().toLowerCase() + '?'"
+    [heading]="'Hủy đơn ' + code + '?'"
     confirmLabel="Hủy đơn"
     [danger]="true"
     [busy]="busy()"
@@ -88,7 +88,7 @@
 
 @if (payOpen()) {
   <app-dialog
-    [heading]="'Thanh toán ' + heading().toLowerCase()"
+    [heading]="'Thanh toán đơn ' + code"
     confirmLabel="Tiếp tục"
     [busy]="busy()"
     (confirmed)="pay()"

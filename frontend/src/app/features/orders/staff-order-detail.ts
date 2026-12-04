@@ -55,7 +55,8 @@ export class StaffOrderDetail {
   protected readonly cancelOpen = signal(false);
   protected readonly deletingPayment = signal<Payment | null>(null);
 
-  protected readonly heading = computed(() => `Đơn ${orderCode(this.id)}`);
+  protected readonly code = orderCode(this.id);
+  protected readonly heading = `Đơn ${this.code}`;
 
   protected readonly workerItems = computed<CheckItem[]>(() =>
     this.workers().map((worker) => ({
