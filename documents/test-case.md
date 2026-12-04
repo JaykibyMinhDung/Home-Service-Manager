@@ -19,7 +19,7 @@ Tổng cộng 101 test case, chia 9 nhóm. Cột "CN" là số chức năng tron
 
 Cập nhật ngày 28/11/2026. Nhóm DH, XL, TT đã có kiểm thử tự động ở mức API; phần hiển thị trên giao diện của các test case đó và nhóm E2E chưa được chạy đủ. QT-03, QT-07, QT-11, QT-14 chưa chạy.
 
-Ngày 05/12/2026 đã thử TT-01 với cổng VNPay sandbox thật: hệ thống tạo giao dịch và chuyển sang VNPay đúng, nhưng VNPay trả lỗi 71 "Website này chưa được phê duyệt" cho mã website đang cấu hình, nên chưa đi tiếp được tới bước trả tiền. Kết quả nhóm TT vì vậy vẫn là kết quả với VNPay giả lập.
+Ngày 05/12/2026 đã thử TT-01 với cổng VNPay sandbox thật: hệ thống tạo giao dịch và chuyển sang VNPay đúng, nhưng VNPay trả lỗi 71 "Website này chưa được phê duyệt" cho mã website đang cấu hình, nên chưa đi tiếp được tới bước trả tiền. Thử lại lần hai cùng ngày cho kết quả như cũ. Ba yêu cầu chẩn đoán gửi thẳng tới VNPay cho thấy: mã website đang cấu hình có tồn tại trên sandbox (mã không tồn tại thì VNPay trả lỗi 72) nhưng chưa được duyệt, và VNPay kiểm tra trạng thái duyệt trước khi kiểm tra chữ ký (chữ ký sai vẫn nhận lỗi 71), nên chưa xác nhận được chữ ký của hệ thống với VNPay thật. Kết quả nhóm TT vì vậy vẫn là kết quả với VNPay giả lập.
 
 ### Giá trị của cột "Kết quả"
 
