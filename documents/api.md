@@ -33,6 +33,7 @@ Tổng cộng 44 API, kiểu REST, dữ liệu gửi và nhận là JSON.
 | 403 | Không đủ quyền |
 | 404 | Không tìm thấy |
 | 409 | Vi phạm quy tắc nghiệp vụ, ví dụ hủy đơn đang thực hiện |
+| 503 | Gọi thanh toán online khi backend chưa được cấu hình mã website và khóa bí mật của VNPay |
 
 ## 2. Danh sách API
 
@@ -153,6 +154,10 @@ API 43 và 44 không cần đăng nhập vì VNPay và trình duyệt vừa quay
 
 API 43 và 44 dùng chung một đoạn xử lý và cho kết quả giống nhau dù được gọi một hay nhiều lần: lần thanh toán chỉ đổi trạng thái một lần duy nhất.
 
+API 44 là API duy nhất không bọc kết quả trong `ApiResponse`, vì VNPay quy định sẵn định dạng trả lời. Giá trị `RspCode`: `00` đã ghi nhận, `02` giao dịch đã được ghi nhận từ trước, `01` không tìm thấy giao dịch, `04` sai số tiền, `97` sai chữ ký, `99` lỗi khác.
+
+Tài liệu của VNPay khuyến nghị chỉ cập nhật kết quả ở IPN và dùng địa chỉ quay về để hiển thị. Hệ thống này cập nhật ở cả hai nơi (API 43 và 44) để vẫn chạy được trên máy cá nhân, nơi VNPay không gọi được IPN.
+
 #### Cấu hình VNPay
 
 Các giá trị dưới đây đặt trong `application.properties`; mã website và khóa bí mật truyền qua biến môi trường, không ghi vào file.
@@ -263,6 +268,7 @@ Mật khẩu không bao giờ được trả về.
 | `paymentStatus` | chuỗi | Trạng thái thanh toán, hệ thống tự tính: `UNPAID`, `DEPOSITED` hoặc `PAID` |
 | `paidAmount` | số | Tổng các lần thanh toán thành công |
 | `remainingAmount` | số | Giá chốt trừ tổng đã trả; trống khi đơn chưa có giá chốt |
+| `depositAmount` | số | Số tiền nếu khách chọn đặt cọc online; trống khi không đặt cọc được (đơn chưa có giá chốt, đã hủy, hoặc đã có lần thanh toán thành công) |
 | `payments` | danh sách `Payment` | Lịch sử thanh toán, mới nhất trước |
 | `vehicle` | `Vehicle` | Xe được phân công, trống khi đơn chưa xác nhận |
 | `workers` | danh sách `Worker` | Nhân sự được phân công |
@@ -331,6 +337,10 @@ Mật khẩu không bao giờ được trả về.
 | 25 | 43, 44 | Chữ ký `vnp_SecureHash` phải đúng; mã tham chiếu phải khớp một lần thanh toán `PENDING`; số tiền VNPay báo phải bằng số tiền của lần thanh toán đó | Từ chối, lần thanh toán giữ nguyên |
 | 26 | 43, 44 | Lần thanh toán đã có kết quả thì không đổi nữa; lời gọi lặp lại trả về kết quả đã ghi | |
 | 27 | 19, 41, 43, 44 | Sau mỗi thay đổi, trạng thái thanh toán của đơn được tính lại từ tổng các lần `SUCCESS` | |
+| 28 | 42 | Đơn không được đang có lần thanh toán VNPay `PENDING` tạo trong 15 phút gần nhất. Lần `PENDING` quá 15 phút tự chuyển `FAILED` khi khách tạo giao dịch mới, vì VNPay cũng hết hạn giao dịch sau 15 phút | 409 |
+| 29 | 42 | Backend phải có cấu hình VNPay | 503 |
+| 30 | 15, 19 | `finalPrice` và `amount` là số nguyên | 400 |
+| 31 | 43, 44 | Thành công khi `vnp_ResponseCode` là `00` và `vnp_TransactionStatus` (nếu có) là `00`; mọi giá trị khác là thất bại | |
 
 ## 5. Ví dụ
 

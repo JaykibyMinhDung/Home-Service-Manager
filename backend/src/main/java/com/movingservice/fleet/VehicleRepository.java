@@ -9,6 +9,12 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
     @EntityGraph(attributePaths = "vehicleType")
     List<Vehicle> findAllByOrderByIdAsc();
 
+    @EntityGraph(attributePaths = "vehicleType")
+    List<Vehicle> findByStatusOrderByIdAsc(Vehicle.Status status);
+
+    @EntityGraph(attributePaths = "vehicleType")
+    List<Vehicle> findByStatusAndVehicleTypeIdOrderByIdAsc(Vehicle.Status status, Long vehicleTypeId);
+
     boolean existsByLicensePlateIgnoreCase(String licensePlate);
 
     boolean existsByLicensePlateIgnoreCaseAndIdNot(String licensePlate, Long id);

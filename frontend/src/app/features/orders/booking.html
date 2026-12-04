@@ -1,0 +1,131 @@
+<app-page-header
+  heading="Đặt dịch vụ"
+  subtitle="Giá bên phải tự cập nhật khi bạn thay đổi thông tin."
+/>
+
+@if (pageError()) {
+  <div class="alert alert-danger py-2" role="alert">{{ pageError() }}</div>
+}
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="row gx-3 gy-0">
+    <div class="col-lg-7">
+      <app-section-card heading="Địa điểm và thời gian">
+        <div class="row gx-3 gy-0">
+          <div class="col-md-9">
+            <app-form-field
+              label="Địa chỉ nơi đi"
+              fieldId="pickupAddress"
+              [control]="form.controls.pickupAddress"
+              error="Nhập địa chỉ nơi đi."
+            >
+              <input id="pickupAddress" type="text" class="form-control" formControlName="pickupAddress" />
+            </app-form-field>
+          </div>
+          <div class="col-md-3">
+            <app-form-field
+              label="Số tầng"
+              fieldId="pickupFloor"
+              [control]="form.controls.pickupFloor"
+              error="Từ 0 trở lên."
+            >
+              <input id="pickupFloor" type="number" min="0" class="form-control" formControlName="pickupFloor" />
+            </app-form-field>
+          </div>
+          <div class="col-md-9">
+            <app-form-field
+              label="Địa chỉ nơi đến"
+              fieldId="deliveryAddress"
+              [control]="form.controls.deliveryAddress"
+              error="Nhập địa chỉ nơi đến."
+            >
+              <input id="deliveryAddress" type="text" class="form-control" formControlName="deliveryAddress" />
+            </app-form-field>
+          </div>
+          <div class="col-md-3">
+            <app-form-field
+              label="Số tầng"
+              fieldId="deliveryFloor"
+              [control]="form.controls.deliveryFloor"
+              error="Từ 0 trở lên."
+            >
+              <input id="deliveryFloor" type="number" min="0" class="form-control" formControlName="deliveryFloor" />
+            </app-form-field>
+          </div>
+          <div class="col-md-6">
+            <app-form-field
+              label="Ngày giờ chuyển"
+              fieldId="movingTime"
+              [control]="form.controls.movingTime"
+              error="Chọn ngày giờ chuyển."
+            >
+              <input
+                id="movingTime"
+                type="datetime-local"
+                class="form-control"
+                formControlName="movingTime"
+                [min]="minMovingTime"
+              />
+            </app-form-field>
+          </div>
+          <div class="col-md-6">
+            <app-form-field
+              label="Quãng đường"
+              fieldId="distanceKm"
+              suffix="km"
+              [control]="form.controls.distanceKm"
+              error="Quãng đường phải lớn hơn 0."
+            >
+              <input id="distanceKm" type="number" min="0" step="0.1" class="form-control" formControlName="distanceKm" />
+            </app-form-field>
+          </div>
+          <div class="col-12 form-text mt-0">
+            Số tầng: nhà ở tầng trệt nhập 0. Quãng đường: bạn tự ước lượng, nhân viên sẽ kiểm tra lại khi
+            chốt giá.
+          </div>
+        </div>
+      </app-section-card>
+
+      <app-section-card heading="Loại xe và dịch vụ kèm theo">
+        <app-form-field
+          label="Loại xe"
+          fieldId="vehicleTypeId"
+          [control]="form.controls.vehicleTypeId"
+          error="Chọn loại xe."
+        >
+          <select id="vehicleTypeId" class="form-select" formControlName="vehicleTypeId">
+            <option [ngValue]="null" disabled>Chọn loại xe</option>
+            @for (type of vehicleTypes(); track type.id) {
+              <option [ngValue]="type.id">{{ vehicleTypeLabel(type) }}</option>
+            }
+          </select>
+        </app-form-field>
+
+        <div class="form-label">Dịch vụ kèm theo</div>
+        <app-check-list
+          [items]="serviceItems()"
+          [(selected)]="selectedServices"
+          emptyText="Chưa có dịch vụ kèm theo nào."
+        />
+
+        <div class="mt-3">
+          <app-form-field label="Ghi chú" fieldId="note" [control]="form.controls.note" error="Tối đa 1000 ký tự.">
+            <textarea id="note" rows="2" class="form-control" formControlName="note"></textarea>
+          </app-form-field>
+        </div>
+      </app-section-card>
+    </div>
+
+    <div class="col-lg-5">
+      <app-section-card heading="Giá ước tính">
+        <app-price-summary [lines]="priceLines()" [total]="estimate()?.total ?? null" />
+        <button type="submit" class="btn btn-primary w-100 mt-3" [disabled]="submitting()">
+          {{ submitting() ? 'Đang đặt...' : 'Đặt dịch vụ' }}
+        </button>
+        <p class="text-secondary small mt-3 mb-0">
+          Đây là giá ước tính. Nhân viên sẽ liên hệ để chốt giá khi xác nhận đơn.
+        </p>
+      </app-section-card>
+    </div>
+  </div>
+</form>

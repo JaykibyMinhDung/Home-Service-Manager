@@ -1,0 +1,106 @@
+<app-page-header [heading]="heading()">
+  <a class="btn btn-outline-secondary" routerLink="/my-orders">Quay lại danh sách</a>
+  @if (order()?.status === 'PENDING') {
+    <button type="button" class="btn btn-outline-danger" (click)="openCancel()">Hủy đơn</button>
+  }
+</app-page-header>
+
+@if (pageError()) {
+  <div class="alert alert-danger py-2" role="alert">{{ pageError() }}</div>
+}
+
+@if (order(); as item) {
+  <p class="mb-3">
+    <app-status-badge kind="order" [value]="item.status" />
+    <app-status-badge kind="payment" [value]="item.paymentStatus" />
+  </p>
+
+  <app-order-steps [status]="item.status" />
+
+  @if (item.status === 'CONFIRMED') {
+    <div class="alert alert-info py-2" role="status">
+      Đơn đã được xác nhận. Nếu cần hủy hoặc đổi lịch, vui lòng liên hệ nhân viên.
+    </div>
+  }
+  @if (item.status === 'CANCELLED') {
+    <div class="alert alert-secondary py-2" role="status">Đơn đã bị hủy. Lý do: {{ item.cancelReason }}</div>
+  }
+
+  <div class="row gx-3 gy-0">
+    <div class="col-lg-7">
+      <app-section-card heading="Thông tin chuyển nhà">
+        <app-order-info [order]="item" />
+      </app-section-card>
+      <app-section-card heading="Xe và đội vận chuyển">
+        <app-crew-info [order]="item" />
+      </app-section-card>
+    </div>
+
+    <div class="col-lg-5">
+      <app-section-card heading="Chi phí">
+        <app-price-summary [total]="item.estimatedPrice" totalLabel="Giá ước tính" />
+        @if (item.finalPrice !== null) {
+          <app-price-summary [total]="item.finalPrice" totalLabel="Giá chốt" />
+        } @else {
+          <p class="text-secondary small mb-0 mt-3">Giá chốt sẽ có sau khi nhân viên xác nhận đơn.</p>
+        }
+      </app-section-card>
+
+      <app-section-card heading="Thanh toán">
+        <app-payment-history [order]="item" />
+        @if (canPay()) {
+          <button type="button" class="btn btn-primary w-100 mt-3" (click)="openPay()">
+            Thanh toán online
+          </button>
+          <p class="text-secondary small mt-2 mb-0">
+            Thanh toán qua cổng VNPay. Bạn cũng có thể trả tiền mặt hoặc chuyển khoản cho nhân viên.
+          </p>
+        }
+      </app-section-card>
+    </div>
+  </div>
+}
+
+@if (cancelOpen()) {
+  <app-dialog
+    [heading]="'Hủy ' + heading().toLowerCase() + '?'"
+    confirmLabel="Hủy đơn"
+    [danger]="true"
+    [busy]="busy()"
+    (confirmed)="cancel()"
+    (closed)="cancelOpen.set(false)"
+  >
+    @if (dialogError()) {
+      <div class="alert alert-danger py-2" role="alert">{{ dialogError() }}</div>
+    }
+    <div [formGroup]="cancelForm">
+      <app-form-field
+        label="Lý do hủy"
+        fieldId="cancelReason"
+        [control]="cancelForm.controls.reason"
+        error="Nhập lý do hủy."
+      >
+        <textarea id="cancelReason" rows="3" class="form-control" formControlName="reason"></textarea>
+      </app-form-field>
+    </div>
+  </app-dialog>
+}
+
+@if (payOpen()) {
+  <app-dialog
+    [heading]="'Thanh toán ' + heading().toLowerCase()"
+    confirmLabel="Tiếp tục"
+    [busy]="busy()"
+    (confirmed)="pay()"
+    (closed)="payOpen.set(false)"
+  >
+    @if (dialogError()) {
+      <div class="alert alert-danger py-2" role="alert">{{ dialogError() }}</div>
+    }
+    <div class="form-label">Bạn muốn trả bao nhiêu?</div>
+    <app-check-list [items]="payItems()" [(selected)]="payChoice" [radio]="true" />
+    <p class="text-secondary small mt-3 mb-0">
+      Bạn sẽ được chuyển sang cổng thanh toán VNPay, trả xong sẽ tự quay về trang kết quả.
+    </p>
+  </app-dialog>
+}

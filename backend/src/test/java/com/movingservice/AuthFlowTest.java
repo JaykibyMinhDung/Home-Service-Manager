@@ -31,10 +31,10 @@ class AuthFlowTest {
 
         mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("khach1@test.local"))
-                .andExpect(jsonPath("$.fullName").value("Nguyễn Văn A"))
-                .andExpect(jsonPath("$.role").value("CUSTOMER"))
-                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+                .andExpect(jsonPath("$.data.email").value("khach1@test.local"))
+                .andExpect(jsonPath("$.data.fullName").value("Nguyễn Văn A"))
+                .andExpect(jsonPath("$.data.role").value("CUSTOMER"))
+                .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
     }
 
     @Test
@@ -91,7 +91,7 @@ class AuthFlowTest {
 
         mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.role").value("ADMIN"));
+                .andExpect(jsonPath("$.data.role").value("ADMIN"));
         // Đường dẫn chưa có controller: qua được phân quyền thì nhận 404 chứ không phải 403.
         mockMvc.perform(get("/api/admin/chua-co").header("Authorization", "Bearer " + token))
                 .andExpect(status().isNotFound());
@@ -106,8 +106,8 @@ class AuthFlowTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fullName\":\"Khách Sáu Mới\",\"phone\":\"0911111111\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.fullName").value("Khách Sáu Mới"))
-                .andExpect(jsonPath("$.phone").value("0911111111"));
+                .andExpect(jsonPath("$.data.fullName").value("Khách Sáu Mới"))
+                .andExpect(jsonPath("$.data.phone").value("0911111111"));
 
         mockMvc.perform(put("/api/users/me/password")
                         .header("Authorization", "Bearer " + token)
@@ -119,7 +119,7 @@ class AuthFlowTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"oldPassword\":\"matkhau123\",\"newPassword\":\"matkhaumoi\"}"))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk());
 
         login("khach6@test.local", "matkhaumoi");
     }
@@ -130,7 +130,7 @@ class AuthFlowTest {
                         .content(registerJson(fullName, email, phone, password)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(body, "$.token");
+        return JsonPath.read(body, "$.data.token");
     }
 
     private String login(String email, String password) throws Exception {
@@ -139,7 +139,7 @@ class AuthFlowTest {
                         .content(loginJson(email, password)))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(body, "$.token");
+        return JsonPath.read(body, "$.data.token");
     }
 
     private String registerJson(String fullName, String email, String phone, String password) {

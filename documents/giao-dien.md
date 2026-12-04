@@ -52,7 +52,12 @@ node documents/giao-dien/mockup/xuat-anh.mjs
 | `BarChart` | Biểu đồ cột doanh thu theo tháng | 15 |
 | `Dialog` | Hộp thoại thêm, sửa, xác nhận xóa, nhập lý do hủy, chọn cách thanh toán | 7, 9, 10 đến 14 |
 
-Trong ứng dụng Angular đã có `CustomerLayout`, `AdminLayout` và các component trong `frontend/src/app/shared`: `PageHeader`, `SectionCard`, `FormField`, `DataTable`, `StatusBadge`, `Dialog`, `PriceCard`, `StatCard`, `BarChart`, cùng pipe `money` để hiển thị tiền. Kiểu của các component này nằm trong `frontend/src/styles.css`. Trong Angular, tiêu đề của `PageHeader`, `SectionCard` và `Dialog` truyền qua thuộc tính `heading`. Các component còn lại sẽ được tạo khi code màn hình đầu tiên dùng tới chúng.
+Trong ứng dụng Angular đã có `CustomerLayout`, `AdminLayout` và các component trong `frontend/src/app/shared`: `PageHeader`, `SectionCard`, `FormField`, `DataTable`, `StatusBadge`, `Dialog`, `PriceCard`, `StatCard`, `BarChart`, `FilterTabs`, `OrderSteps`, `OrderInfo`, `CrewInfo`, `PriceSummary`, `CheckList`, `PaymentHistory`, cùng pipe `money` để hiển thị tiền. Kiểu của các component này nằm trong `frontend/src/styles.css`. Trong Angular, tiêu đề của `PageHeader`, `SectionCard` và `Dialog` truyền qua thuộc tính `heading`. `AuthCard` và `PaymentResult` chỉ dùng ở một nhóm màn nên được viết thẳng trong màn đó, không tách thành component riêng.
+
+Hai chỗ ứng dụng thật khác ảnh mockup:
+
+- Màn 7 và màn 9 chỉ hiện tổng giá ước tính và giá chốt, không hiện từng khoản. Đơn chỉ lưu tổng giá ước tính; tính lại từng khoản theo bảng giá hiện tại có thể lệch với giá lúc đặt. Bảng từng khoản chỉ có ở màn 5 lúc đặt dịch vụ.
+- Nhãn trạng thái của đơn nằm trên một dòng riêng dưới tiêu đề, vì `PageHeader` chỉ nhận dòng mô tả dạng chữ.
 
 ## 3. Màn hình dùng chung
 

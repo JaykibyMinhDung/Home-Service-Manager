@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 
-export type BadgeKind = 'order' | 'payment' | 'resource' | 'offer' | 'account';
+export type BadgeKind = 'order' | 'payment' | 'transaction' | 'resource' | 'offer' | 'account';
 
 const BADGES: Record<BadgeKind, Record<string, [string, string]>> = {
   order: {
@@ -20,6 +20,11 @@ const BADGES: Record<BadgeKind, Record<string, [string, string]>> = {
     BUSY: ['Bận', 'warning'],
     MAINTENANCE: ['Bảo dưỡng', 'muted'],
     INACTIVE: ['Đã nghỉ', 'muted'],
+  },
+  transaction: {
+    PENDING: ['Đang chờ', 'warning'],
+    SUCCESS: ['Thành công', 'success'],
+    FAILED: ['Thất bại', 'danger'],
   },
   offer: { true: ['Đang cung cấp', 'success'], false: ['Ngừng cung cấp', 'muted'] },
   account: { true: ['Hoạt động', 'success'], false: ['Đã khóa', 'danger'] },

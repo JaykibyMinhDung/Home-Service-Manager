@@ -1,0 +1,57 @@
+<app-page-header heading="Đơn của tôi">
+  <a class="btn btn-primary" routerLink="/booking">Đặt dịch vụ</a>
+</app-page-header>
+
+@if (list.error()) {
+  <div class="alert alert-danger py-2" role="alert">{{ list.error() }}</div>
+}
+
+<app-filter-tabs [tabs]="list.tabs()" [active]="list.filter()" (selected)="list.filter.set($event)" />
+
+<app-data-table>
+  <thead>
+    <tr>
+      <th>Mã đơn</th>
+      <th>Ngày chuyển</th>
+      <th>Tuyến đường</th>
+      <th class="text-end">Giá</th>
+      <th>Trạng thái</th>
+      <th>Thanh toán</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (order of list.visible(); track order.id) {
+      <tr>
+        <td>{{ list.code(order.id) }}</td>
+        <td>
+          {{ order.movingTime | date: 'dd/MM/yyyy' }}
+          <div class="cell-sub">{{ order.movingTime | date: 'HH:mm' }}</div>
+        </td>
+        <td class="text-wrap">
+          {{ order.pickupAddress }}
+          <div class="cell-sub">đến {{ order.deliveryAddress }}</div>
+        </td>
+        <td class="text-end">
+          {{ order.finalPrice ?? order.estimatedPrice | money }}
+          @if (order.finalPrice === null) {
+            <div class="cell-sub">ước tính</div>
+          }
+        </td>
+        <td><app-status-badge kind="order" [value]="order.status" /></td>
+        <td><app-status-badge kind="payment" [value]="order.paymentStatus" /></td>
+        <td>
+          <div class="row-actions">
+            <a class="btn btn-sm btn-outline-secondary" [routerLink]="['/my-orders', order.id]">Xem</a>
+          </div>
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="7" class="table-empty">
+          {{ list.loading() ? 'Đang tải...' : 'Chưa có đơn nào.' }}
+        </td>
+      </tr>
+    }
+  </tbody>
+</app-data-table>

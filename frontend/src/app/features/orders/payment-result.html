@@ -1,0 +1,43 @@
+<div class="payment-result">
+  @if (loading()) {
+    <p class="text-secondary mb-0">Đang kiểm tra kết quả thanh toán...</p>
+  } @else if (result(); as item) {
+    <div class="result-icon" [class.ok]="item.success" [class.fail]="!item.success">
+      {{ item.success ? '✓' : '✕' }}
+    </div>
+    <h1 class="h4 mb-2">{{ item.message }}</h1>
+    <p class="text-secondary mb-4">
+      @if (item.success) {
+        Khoản thanh toán đã được ghi nhận cho đơn {{ code(item.orderId) }}.
+      } @else {
+        Đơn {{ code(item.orderId) }} chưa được ghi nhận khoản thanh toán này. Bạn có thể thử lại từ trang
+        chi tiết đơn.
+      }
+    </p>
+    <dl class="info-list">
+      <dt>Đơn</dt>
+      <dd>{{ code(item.orderId) }}</dd>
+      <dt>Số tiền</dt>
+      <dd>
+        <strong>{{ item.amount | money }}</strong>
+      </dd>
+      <dt>Phương thức</dt>
+      <dd>VNPay</dd>
+      @if (transactionNo) {
+        <dt>Mã giao dịch</dt>
+        <dd>{{ transactionNo }}</dd>
+      }
+    </dl>
+    <div class="result-actions">
+      <a class="btn btn-primary" [routerLink]="['/my-orders', item.orderId]">Về chi tiết đơn</a>
+      <a class="btn btn-outline-secondary" routerLink="/my-orders">Đơn của tôi</a>
+    </div>
+  } @else {
+    <div class="result-icon fail">✕</div>
+    <h1 class="h4 mb-2">Không xác nhận được kết quả thanh toán</h1>
+    <p class="text-secondary mb-4">{{ error() }}</p>
+    <div class="result-actions">
+      <a class="btn btn-primary" routerLink="/my-orders">Đơn của tôi</a>
+    </div>
+  }
+</div>

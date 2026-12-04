@@ -287,6 +287,8 @@ sequenceDiagram
 | Kết quả đến hai lần (cả API 43 và 44) | Lần thanh toán chỉ đổi trạng thái một lần; lời gọi sau trả về kết quả đã ghi |
 | Đơn đã trả đủ, chưa có giá chốt hoặc đã hủy | Không hiện nút Thanh toán; gọi thẳng API thì báo lỗi |
 | Chọn đặt cọc khi đơn đã có lần thanh toán thành công | Chỉ còn lựa chọn trả đủ số còn lại |
+| Bấm Thanh toán khi đơn đang có một giao dịch VNPay chờ kết quả, tạo chưa quá 15 phút | Báo lỗi; khách hoàn tất giao dịch đang chờ hoặc thử lại sau 15 phút |
+| Backend chưa được cấu hình tài khoản VNPay | Báo "Hệ thống chưa cấu hình cổng thanh toán VNPay"; các chức năng khác vẫn chạy |
 
 Số tiền luôn do server tính; giao diện chỉ gửi lựa chọn đặt cọc hay trả đủ.
 

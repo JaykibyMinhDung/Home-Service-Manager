@@ -1,0 +1,49 @@
+# Chạy toàn bộ hệ thống để thử:  docker compose up -d --build
+# Mở http://localhost:4200. Dừng:  docker compose down   (thêm -v để xóa cả dữ liệu MySQL)
+#
+# Biến môi trường đọc từ file .env cạnh file này (xem .env.example). Không có .env vẫn chạy được,
+# chỉ riêng thanh toán online cần VNPAY_TMN_CODE và VNPAY_HASH_SECRET.
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-moving_dev_only}
+      MYSQL_DATABASE: moving_service
+      TZ: Asia/Ho_Chi_Minh
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    # Không mở cổng 3306 ra máy thật vì máy này đã có MySQL chạy ở cổng đó.
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/moving_service?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-moving_dev_only}
+      JWT_SECRET: ${JWT_SECRET:-moving-service-docker-dev-secret-key-0123456789}
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      APP_VNPAY_RETURN_URL: http://localhost:4200/payment-result
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "8090:8090"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+
+volumes:
+  db-data:

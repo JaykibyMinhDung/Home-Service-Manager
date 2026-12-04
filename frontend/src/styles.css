@@ -351,3 +351,282 @@ body {
   font-weight: 600;
   color: var(--brand);
 }
+
+/* FilterTabs: lọc danh sách theo trạng thái */
+.filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.filter-tabs .filter-tab {
+  padding: 0.35rem 0.85rem;
+  border: 1px solid #ced4da;
+  border-radius: 999px;
+  background: #fff;
+  color: #495057;
+  font-size: 0.9rem;
+}
+
+.filter-tabs .filter-tab.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.filter-tabs .filter-count {
+  margin-left: 0.3rem;
+  opacity: 0.75;
+}
+
+/* InfoList: danh sách nhãn và giá trị */
+.info-list {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 0.55rem 1rem;
+  margin: 0;
+}
+
+.info-list dt {
+  color: #6c757d;
+  font-weight: 400;
+}
+
+.info-list dd {
+  margin: 0;
+}
+
+/* PriceSummary: bảng tính giá */
+.price-summary .price-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+}
+
+.price-summary .price-line .price-note {
+  color: #6c757d;
+  font-size: 0.85rem;
+}
+
+.price-summary .price-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #dee2e6;
+  font-weight: 600;
+}
+
+.price-summary .price-total .amount {
+  font-size: 1.25rem;
+  color: var(--brand);
+}
+
+/* OrderSteps: tiến độ của đơn */
+.order-steps {
+  display: flex;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.order-steps li {
+  flex: 1;
+  position: relative;
+  padding-top: 1.75rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #6c757d;
+}
+
+.order-steps li::before {
+  content: '';
+  position: absolute;
+  top: 0.45rem;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #dee2e6;
+}
+
+.order-steps li::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1rem;
+  height: 1rem;
+  margin-left: -0.5rem;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #ced4da;
+}
+
+.order-steps li.done,
+.order-steps li.current {
+  color: #212529;
+}
+
+.order-steps li.done::before,
+.order-steps li.current::before {
+  background: var(--brand);
+}
+
+.order-steps li.done::after {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.order-steps li.current::after {
+  border-color: var(--brand);
+}
+
+.order-steps li.current {
+  font-weight: 600;
+}
+
+/* CheckList: chọn nhiều mục (dịch vụ kèm theo, nhân sự) */
+.check-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.check-list .check-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid #ced4da;
+  border-radius: 0.4rem;
+  background: #fff;
+}
+
+.check-list .check-item.checked {
+  border-color: var(--brand);
+  background: #f0f8f6;
+}
+
+.check-list .check-box {
+  display: inline-block;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-right: 0.6rem;
+  border: 1px solid #adb5bd;
+  border-radius: 0.2rem;
+  vertical-align: -0.15rem;
+  background: #fff;
+}
+
+.check-list .check-item.checked .check-box {
+  border-color: var(--brand);
+  background: var(--brand);
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.check-list .check-note {
+  color: #6c757d;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.check-list.radio .check-box {
+  border-radius: 50%;
+}
+
+/* PaymentHistory: lịch sử thanh toán của đơn */
+.payment-history .payment-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #eef0ef;
+}
+
+.payment-history .payment-sub {
+  color: #6c757d;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.payment-history .payment-side {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  white-space: nowrap;
+}
+
+.payment-history .payment-amount {
+  font-weight: 600;
+}
+
+.payment-history .price-summary {
+  margin-top: 0.75rem;
+}
+
+/* PaymentResult: kết quả thanh toán sau khi quay về từ VNPay */
+.payment-result {
+  max-width: 520px;
+  margin: 2rem auto;
+  padding: 2rem;
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.6rem;
+  text-align: center;
+}
+
+.payment-result .result-icon {
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  font-size: 2rem;
+  line-height: 4rem;
+  color: #fff;
+}
+
+.payment-result .result-icon.ok {
+  background: #2e8b47;
+}
+
+.payment-result .result-icon.fail {
+  background: #c0392b;
+}
+
+.payment-result .info-list {
+  text-align: left;
+  padding: 1rem 0;
+  border-top: 1px solid #dee2e6;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.payment-result .result-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.filter-tabs .filter-tab {
+  cursor: pointer;
+}
+
+.check-list .check-item {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.check-list .check-item:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.info-list .info-sub {
+  color: #6c757d;
+  font-size: 0.85rem;
+}

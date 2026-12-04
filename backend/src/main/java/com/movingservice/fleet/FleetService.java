@@ -3,6 +3,9 @@ package com.movingservice.fleet;
 import com.movingservice.catalog.CatalogService;
 import com.movingservice.catalog.VehicleType;
 import com.movingservice.common.ApiException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -91,6 +94,71 @@ public class FleetService {
         } catch (DataIntegrityViolationException e) {
             throw ApiException.conflict(
                     "Nhân sự đã từng được phân công, không xóa được. Hãy chuyển sang Đã nghỉ.");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<VehicleResponse> listAvailableVehicles(Long vehicleTypeId) {
+        List<Vehicle> vehicles = vehicleTypeId == null
+                ? vehicleRepository.findByStatusOrderByIdAsc(Vehicle.Status.AVAILABLE)
+                : vehicleRepository.findByStatusAndVehicleTypeIdOrderByIdAsc(Vehicle.Status.AVAILABLE, vehicleTypeId);
+        return vehicles.stream().map(VehicleResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<WorkerResponse> listAvailableWorkers() {
+        return workerRepository.findByStatusOrderByIdAsc(Worker.Status.AVAILABLE).stream()
+                .map(WorkerResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Vehicle getAvailableVehicle(Long id) {
+        Vehicle vehicle = vehicleRepository.findById(id)
+                .orElseThrow(() -> ApiException.badRequest("Xe không tồn tại"));
+        if (vehicle.getStatus() != Vehicle.Status.AVAILABLE) {
+            throw ApiException.conflict("Xe " + vehicle.getLicensePlate() + " không ở trạng thái Rảnh");
+        }
+        return vehicle;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Worker> getAvailableWorkers(Collection<Long> ids) {
+        List<Worker> workers = new ArrayList<>();
+        for (Long id : new LinkedHashSet<>(ids)) {
+            Worker worker = workerRepository.findById(id)
+                    .orElseThrow(() -> ApiException.badRequest("Nhân sự không tồn tại"));
+            if (worker.getStatus() != Worker.Status.AVAILABLE) {
+                throw ApiException.conflict("Nhân sự " + worker.getFullName() + " không ở trạng thái Rảnh");
+            }
+            workers.add(worker);
+        }
+        return workers;
+    }
+
+    @Transactional
+    public void markBusy(Vehicle vehicle, Collection<Worker> workers) {
+        if (vehicle.getStatus() != Vehicle.Status.AVAILABLE) {
+            throw ApiException.conflict("Xe " + vehicle.getLicensePlate() + " không ở trạng thái Rảnh");
+        }
+        for (Worker worker : workers) {
+            if (worker.getStatus() != Worker.Status.AVAILABLE) {
+                throw ApiException.conflict("Nhân sự " + worker.getFullName() + " không ở trạng thái Rảnh");
+            }
+        }
+        vehicle.setStatus(Vehicle.Status.BUSY);
+        workers.forEach(worker -> worker.setStatus(Worker.Status.BUSY));
+    }
+
+    @Transactional
+    public void markAvailable(Vehicle vehicle, Collection<Worker> workers) {
+        if (vehicle.getStatus() == Vehicle.Status.BUSY) {
+            vehicle.setStatus(Vehicle.Status.AVAILABLE);
+        }
+        for (Worker worker : workers) {
+            if (worker.getStatus() == Worker.Status.BUSY) {
+                worker.setStatus(Worker.Status.AVAILABLE);
+            }
         }
     }
 

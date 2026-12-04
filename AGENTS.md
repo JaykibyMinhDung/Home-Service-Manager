@@ -55,7 +55,7 @@ src/app/features/   Mỗi nhóm màn hình một thư mục
 
 - Controller nhận và trả `record` DTO, không trả entity. DTO của tài khoản không bao giờ chứa mật khẩu.
 - Kiểm tra dữ liệu vào bằng `@Valid` và annotation trên record, thông báo lỗi viết bằng tiếng Việt.
-- Mọi API trả về `ApiResponse<T>` (`common`) dạng `{ "status", "message", "data" }`: thành công dùng `ApiResponse.ok(data)`, `created(data)` hoặc `message("...")`; API xóa trả 200 với `data` là `null`, không dùng 204.
+- Mọi API trả về `ApiResponse<T>` (`common`) dạng `{ "status", "message", "data" }`: thành công dùng `ApiResponse.ok(data)`, `created(data)` hoặc `message("...")`; API xóa trả 200 với `data` là `null`, không dùng 204. Ngoại lệ duy nhất là API IPN của VNPay (`/api/payments/vnpay/ipn`), trả đúng định dạng `{ "RspCode", "Message" }` do VNPay quy định.
 - Lỗi nghiệp vụ ném `ApiException` (`badRequest`, `notFound`, `conflict`); `GlobalExceptionHandler` và `SecurityConfig` đổi mọi lỗi thành `ApiResponse` với `data` là `null`.
 - Phân quyền theo đường dẫn, khai báo một chỗ trong `SecurityConfig`: `/api/admin/**` cho admin, `/api/staff/**` cho nhân viên và admin, `/api/orders/**` cho khách, `/api/payments/vnpay/**` công khai. API mới phải nằm đúng tiền tố, không dùng `@PreAuthorize` rải rác.
 - Hai API công khai của VNPay (nhận kết quả và IPN) phải xác minh chữ ký `vnp_SecureHash`, mã tham chiếu và số tiền trước khi đổi bất cứ dữ liệu nào, và cho cùng kết quả khi bị gọi lặp lại.
@@ -96,8 +96,12 @@ Chạy từ thư mục gốc của dự án.
 | Kiểm thử backend | `mvn -f backend/pom.xml test` |
 | Chạy frontend (cổng 4200) | `npm --prefix frontend start` |
 | Build frontend | `npm --prefix frontend run build` |
+| Chạy cả hệ thống bằng Docker (MySQL, backend, frontend ở cổng 4200) | `docker compose up -d --build` |
+| Dừng Docker | `docker compose down` (thêm `-v` để xóa cả dữ liệu MySQL) |
+| Tạo dữ liệu mẫu khi backend đang chạy | `node scripts/seed-demo.mjs` |
 
 - Backend dùng cổng 8090 vì cổng 8080 và 8081 trên máy này đã có chương trình khác dùng. Không đổi lại.
+- Docker không mở cổng 3306 của MySQL ra máy thật vì máy này đã có MySQL ở cổng đó. Biến môi trường cho Docker đặt trong file `.env` (mẫu ở `.env.example`).
 - Kiểm thử backend chạy trên H2 trong bộ nhớ, không cần MySQL, và không gọi ra VNPay: kiểm thử tự ký tham số bằng khóa giả trong cấu hình test.
 
 ## 7. Kiểm thử và báo cáo

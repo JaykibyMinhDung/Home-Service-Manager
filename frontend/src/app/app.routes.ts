@@ -7,17 +7,18 @@ import { Vehicles } from './features/fleet/vehicles';
 import { Workers } from './features/fleet/workers';
 import { Register } from './features/auth/register';
 import { Home } from './features/home/home';
+import { Booking } from './features/orders/booking';
+import { MyOrderDetail } from './features/orders/my-order-detail';
+import { MyOrders } from './features/orders/my-orders';
+import { PaymentResult } from './features/orders/payment-result';
+import { StaffOrderDetail } from './features/orders/staff-order-detail';
+import { StaffOrders } from './features/orders/staff-orders';
 import { Profile } from './features/profile/profile';
 import { Reports } from './features/reports/reports';
 import { Staff } from './features/staff/staff';
 import { AdminLayout } from './layouts/admin-layout';
 import { CustomerLayout } from './layouts/customer-layout';
-import { ComingSoon } from './shared/coming-soon';
 
-/**
- * Bảng định tuyến. Các màn hình chưa làm tạm dùng ComingSoon;
- * khi làm xong màn nào thì thay component ở dòng tương ứng.
- */
 export const routes: Routes = [
   { path: 'login', component: Login, canActivate: [guestGuard], title: 'Đăng nhập' },
   { path: 'register', component: Register, canActivate: [guestGuard], title: 'Đăng ký' },
@@ -29,7 +30,8 @@ export const routes: Routes = [
     canActivate: [roleGuard('STAFF', 'ADMIN')],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'orders' },
-      { path: 'orders', component: ComingSoon, title: 'Đơn hàng' },
+      { path: 'orders', component: StaffOrders, title: 'Đơn hàng' },
+      { path: 'orders/:id', component: StaffOrderDetail, title: 'Chi tiết đơn' },
       { path: 'profile', component: Profile, title: 'Hồ sơ cá nhân' },
       {
         path: '',
@@ -53,12 +55,14 @@ export const routes: Routes = [
     canActivate: [customerAreaGuard],
     children: [
       { path: '', pathMatch: 'full', component: Home, title: 'Dịch vụ chuyển nhà' },
+      { path: 'payment-result', component: PaymentResult, title: 'Kết quả thanh toán' },
       {
         path: '',
         canActivate: [roleGuard('CUSTOMER')],
         children: [
-          { path: 'booking', component: ComingSoon, title: 'Đặt dịch vụ' },
-          { path: 'my-orders', component: ComingSoon, title: 'Đơn của tôi' },
+          { path: 'booking', component: Booking, title: 'Đặt dịch vụ' },
+          { path: 'my-orders', component: MyOrders, title: 'Đơn của tôi' },
+          { path: 'my-orders/:id', component: MyOrderDetail, title: 'Chi tiết đơn' },
           { path: 'profile', component: Profile, title: 'Hồ sơ cá nhân' },
         ],
       },

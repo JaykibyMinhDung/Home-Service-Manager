@@ -1,0 +1,210 @@
+<app-page-header [heading]="heading()">
+  <a class="btn btn-outline-secondary" routerLink="/admin/orders">Quay lại danh sách</a>
+</app-page-header>
+
+@if (pageError()) {
+  <div class="alert alert-danger py-2" role="alert">{{ pageError() }}</div>
+}
+
+@if (order(); as item) {
+  <p class="mb-3">
+    <app-status-badge kind="order" [value]="item.status" />
+    <app-status-badge kind="payment" [value]="item.paymentStatus" />
+  </p>
+
+  <app-order-steps [status]="item.status" />
+
+  @if (actionError()) {
+    <div class="alert alert-danger py-2" role="alert">{{ actionError() }}</div>
+  }
+
+  <div class="row gx-3 gy-0">
+    <div class="col-xl-7">
+      <app-section-card heading="Thông tin đơn">
+        <app-order-info [order]="item" [showCustomer]="true" />
+      </app-section-card>
+      <app-section-card heading="Chi phí">
+        <app-price-summary [total]="item.estimatedPrice" totalLabel="Giá ước tính" />
+        @if (item.finalPrice !== null) {
+          <app-price-summary [total]="item.finalPrice" totalLabel="Giá chốt" />
+        } @else {
+          <p class="text-secondary small mb-0 mt-3">Giá chốt nhập ở khung Xác nhận đơn.</p>
+        }
+      </app-section-card>
+    </div>
+
+    <div class="col-xl-5">
+      @if (item.status === 'PENDING') {
+        <app-section-card heading="Xác nhận đơn">
+          <div [formGroup]="confirmForm">
+            <app-form-field
+              label="Giá chốt"
+              fieldId="finalPrice"
+              suffix="đ"
+              [control]="confirmForm.controls.finalPrice"
+              error="Giá chốt phải lớn hơn 0."
+              [hint]="'Giá ước tính của đơn là ' + (item.estimatedPrice | money) + '.'"
+            >
+              <input id="finalPrice" type="number" min="1" class="form-control" formControlName="finalPrice" />
+            </app-form-field>
+            <app-form-field
+              label="Xe phân công"
+              fieldId="vehicleId"
+              [control]="confirmForm.controls.vehicleId"
+              error="Chọn xe phân công."
+              [hint]="'Chỉ hiện xe đang rảnh thuộc loại ' + item.vehicleType.name + '.'"
+            >
+              <select id="vehicleId" class="form-select" formControlName="vehicleId">
+                <option [ngValue]="null" disabled>
+                  {{ vehicles().length ? 'Chọn xe' : 'Không có xe rảnh' }}
+                </option>
+                @for (vehicle of vehicles(); track vehicle.id) {
+                  <option [ngValue]="vehicle.id">{{ vehicle.licensePlate }}</option>
+                }
+              </select>
+            </app-form-field>
+          </div>
+          <div class="form-label">Đội vận chuyển</div>
+          <app-check-list
+            [items]="workerItems()"
+            [(selected)]="selectedWorkers"
+            emptyText="Không có nhân sự nào đang rảnh."
+          />
+          <div class="form-text mb-3">Chỉ hiện nhân sự đang rảnh.</div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="confirm()">
+              Xác nhận đơn
+            </button>
+            <button type="button" class="btn btn-outline-danger" [disabled]="busy()" (click)="openCancel()">
+              Hủy đơn
+            </button>
+          </div>
+        </app-section-card>
+      } @else {
+        <app-section-card heading="Xe và đội vận chuyển">
+          <app-crew-info [order]="item" />
+        </app-section-card>
+      }
+
+      @if (item.status === 'CONFIRMED') {
+        <app-section-card heading="Tiến độ">
+          <p class="text-secondary">
+            Bấm Bắt đầu khi đội xuất phát. Xe và đội sẽ chuyển sang Bận cho tới khi đơn hoàn thành.
+          </p>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="start()">
+              Bắt đầu thực hiện
+            </button>
+            <button type="button" class="btn btn-outline-danger" [disabled]="busy()" (click)="openCancel()">
+              Hủy đơn
+            </button>
+          </div>
+        </app-section-card>
+      }
+      @if (item.status === 'IN_PROGRESS') {
+        <app-section-card heading="Tiến độ">
+          <p class="text-secondary">Bấm Hoàn thành khi đội báo đã chuyển xong. Xe và đội sẽ trở về Rảnh.</p>
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="complete()">
+            Hoàn thành
+          </button>
+        </app-section-card>
+      }
+
+      @if (item.finalPrice !== null) {
+        <app-section-card heading="Thanh toán">
+          <app-payment-history
+            [order]="item"
+            [deletable]="item.status !== 'CANCELLED'"
+            (deleteRequested)="askDeletePayment($event)"
+          />
+          @if (item.status !== 'CANCELLED' && (item.remainingAmount ?? 0) > 0) {
+            <hr />
+            @if (paymentError()) {
+              <div class="alert alert-danger py-2" role="alert">{{ paymentError() }}</div>
+            }
+            <div [formGroup]="paymentForm">
+              <div class="row gx-3 gy-0">
+                <div class="col-6">
+                  <app-form-field
+                    label="Số tiền khách trả"
+                    fieldId="paymentAmount"
+                    suffix="đ"
+                    [control]="paymentForm.controls.amount"
+                    error="Số tiền phải lớn hơn 0."
+                  >
+                    <input id="paymentAmount" type="number" min="1" class="form-control" formControlName="amount" />
+                  </app-form-field>
+                </div>
+                <div class="col-6">
+                  <app-form-field label="Phương thức" fieldId="paymentMethod">
+                    <select id="paymentMethod" class="form-select" formControlName="method">
+                      <option value="CASH">Tiền mặt</option>
+                      <option value="TRANSFER">Chuyển khoản</option>
+                    </select>
+                  </app-form-field>
+                </div>
+              </div>
+              <app-form-field label="Ghi chú" fieldId="paymentNote">
+                <input
+                  id="paymentNote"
+                  type="text"
+                  class="form-control"
+                  formControlName="note"
+                  placeholder="Không bắt buộc"
+                />
+              </app-form-field>
+            </div>
+            <button type="button" class="btn btn-outline-primary" [disabled]="busy()" (click)="recordPayment()">
+              Ghi nhận thanh toán
+            </button>
+          }
+        </app-section-card>
+      }
+    </div>
+  </div>
+}
+
+@if (cancelOpen()) {
+  <app-dialog
+    [heading]="'Hủy ' + heading().toLowerCase() + '?'"
+    confirmLabel="Hủy đơn"
+    [danger]="true"
+    [busy]="busy()"
+    (confirmed)="cancel()"
+    (closed)="cancelOpen.set(false)"
+  >
+    @if (dialogError()) {
+      <div class="alert alert-danger py-2" role="alert">{{ dialogError() }}</div>
+    }
+    <div [formGroup]="cancelForm">
+      <app-form-field
+        label="Lý do hủy"
+        fieldId="staffCancelReason"
+        [control]="cancelForm.controls.reason"
+        error="Nhập lý do hủy."
+        hint="Nếu đơn đã có lần thanh toán, ghi rõ cách hoàn tiền cho khách."
+      >
+        <textarea id="staffCancelReason" rows="3" class="form-control" formControlName="reason"></textarea>
+      </app-form-field>
+    </div>
+  </app-dialog>
+}
+
+@if (deletingPayment(); as payment) {
+  <app-dialog
+    heading="Xóa lần thanh toán"
+    confirmLabel="Xóa"
+    [danger]="true"
+    [busy]="busy()"
+    (confirmed)="deletePayment()"
+    (closed)="deletingPayment.set(null)"
+  >
+    @if (dialogError()) {
+      <div class="alert alert-danger py-2" role="alert">{{ dialogError() }}</div>
+    }
+    <p class="mb-0">
+      Xóa lần thanh toán <strong>{{ payment.amount | money }}</strong> đã ghi nhầm? Tổng đã trả và trạng
+      thái thanh toán của đơn sẽ được tính lại.
+    </p>
+  </app-dialog>
+}
