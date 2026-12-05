@@ -55,7 +55,7 @@ src/app/features/   Mỗi nhóm màn hình một thư mục
 
 - Controller nhận và trả `record` DTO, không trả entity. DTO của tài khoản không bao giờ chứa mật khẩu.
 - Kiểm tra dữ liệu vào bằng `@Valid` và annotation trên record, thông báo lỗi viết bằng tiếng Việt.
-- Mọi API trả về `ApiResponse<T>` (`common`) dạng `{ "status", "message", "data" }`: thành công dùng `ApiResponse.ok(data)`, `created(data)` hoặc `message("...")`; API xóa trả 200 với `data` là `null`, không dùng 204. Ngoại lệ duy nhất là API IPN của VNPay (`/api/payments/vnpay/ipn`), trả đúng định dạng `{ "RspCode", "Message" }` do VNPay quy định.
+- Mọi API trả về `ApiResponse<T>` (`common`) dạng `{ "status", "message", "data" }`: thành công dùng `ApiResponse.ok(data)`, `created(data)` hoặc `message("...")`; API xóa trả 200 với `data` là `null`, không dùng 204. Ngoại lệ là API IPN của VNPay (`/api/payments/vnpay/ipn`) trả định dạng `{ "RspCode", "Message" }` do VNPay quy định, và trang cổng giả lập `/api/payments/vnpay/sandbox` (khi bật `VNPAY_MOCK=true`) trả HTML kèm chuyển hướng về `return-url`.
 - Lỗi nghiệp vụ ném `ApiException` (`badRequest`, `notFound`, `conflict`); `GlobalExceptionHandler` và `SecurityConfig` đổi mọi lỗi thành `ApiResponse` với `data` là `null`.
 - Phân quyền theo đường dẫn, khai báo một chỗ trong `SecurityConfig`: `/api/admin/**` cho admin, `/api/staff/**` cho nhân viên và admin, `/api/orders/**` cho khách, `/api/payments/vnpay/**` công khai. API mới phải nằm đúng tiền tố, không dùng `@PreAuthorize` rải rác.
 - Hai API công khai của VNPay (nhận kết quả và IPN) phải xác minh chữ ký `vnp_SecureHash`, mã tham chiếu và số tiền trước khi đổi bất cứ dữ liệu nào, và cho cùng kết quả khi bị gọi lặp lại.
@@ -101,7 +101,7 @@ Chạy từ thư mục gốc của dự án.
 | Tạo dữ liệu mẫu khi backend đang chạy | `node scripts/seed-demo.mjs` |
 
 - Backend dùng cổng 8090 vì cổng 8080 và 8081 trên máy này đã có chương trình khác dùng. Không đổi lại.
-- Docker không mở cổng 3306 của MySQL ra máy thật vì máy này đã có MySQL ở cổng đó. Biến môi trường cho Docker đặt trong file `.env` (mẫu ở `.env.example`).
+- Docker không mở cổng 3306 của MySQL ra máy thật vì máy này đã có MySQL ở cổng đó. Biến môi trường đặt trong file `.env` (mẫu ở `.env.example`), được cả Docker và `spring-boot:run` tự đọc. Biến không dùng thì xóa dòng hoặc để dấu `#` ở đầu, không để dạng `TEN_BIEN=` trống: `spring-boot:run` hiểu đó là giá trị rỗng chứ không lấy giá trị mặc định, và `JWT_SECRET` rỗng làm backend không khởi động được.
 - Kiểm thử backend chạy trên H2 trong bộ nhớ, không cần MySQL, và không gọi ra VNPay: kiểm thử tự ký tham số bằng khóa giả trong cấu hình test.
 
 ## 7. Kiểm thử và báo cáo

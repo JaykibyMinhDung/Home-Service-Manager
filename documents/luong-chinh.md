@@ -288,8 +288,8 @@ sequenceDiagram
 | Đơn đã trả đủ, chưa có giá chốt hoặc đã hủy | Không hiện nút Thanh toán; gọi thẳng API thì báo lỗi |
 | Chọn đặt cọc khi đơn đã có lần thanh toán thành công | Chỉ còn lựa chọn trả đủ số còn lại |
 | Bấm Thanh toán khi đơn đang có một giao dịch VNPay chờ kết quả, tạo chưa quá 15 phút | Báo lỗi; khách hoàn tất giao dịch đang chờ hoặc thử lại sau 15 phút |
-| Backend chưa được cấu hình tài khoản VNPay | Báo "Hệ thống chưa cấu hình cổng thanh toán VNPay"; các chức năng khác vẫn chạy |
+| Backend đặt `VNPAY_MOCK=false` nhưng chưa cấu hình tài khoản VNPay | Báo "Hệ thống chưa cấu hình cổng thanh toán VNPay"; các chức năng khác vẫn chạy |
 
 Số tiền luôn do server tính; giao diện chỉ gửi lựa chọn đặt cọc hay trả đủ.
 
-Khi chạy trên máy cá nhân, VNPay không gọi được API 44 vào `localhost`, nên kết quả được ghi nhận ở bước 6 qua API 43.
+Mặc định hệ thống bật cổng VNPay Sandbox giả lập tích hợp sẵn (`VNPAY_MOCK=true`) để thanh toán hết luồng ngay trên máy cá nhân với đầy đủ bước ký và xác minh `HMAC-SHA512`; khi mã website đã được VNPay Sandbox phê duyệt, đặt `VNPAY_MOCK=false` để chuyển sang cổng VNPay thật. Khi chạy trên máy cá nhân, VNPay không gọi được API 44 vào `localhost`, nên kết quả được ghi nhận ở bước 6 qua API 43.

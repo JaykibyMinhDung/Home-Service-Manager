@@ -160,15 +160,18 @@ Tài liệu của VNPay khuyến nghị chỉ cập nhật kết quả ở IPN v
 
 #### Cấu hình VNPay
 
-Các giá trị dưới đây đặt trong `application.properties`; mã website và khóa bí mật truyền qua biến môi trường, không ghi vào file.
+Các giá trị dưới đây đặt trong `application.properties`; biến môi trường đọc tự động từ `.env` (cả khi chạy bằng Docker lẫn `spring-boot:run`), không ghi khóa thật vào file được git theo dõi.
 
 | Thuộc tính | Biến môi trường | Ý nghĩa |
 |---|---|---|
+| `app.vnpay.mock` | `VNPAY_MOCK` | Bật cổng VNPay Sandbox giả lập tích hợp sẵn (`/api/payments/vnpay/sandbox`), mặc định `true` |
 | `app.vnpay.tmn-code` | `VNPAY_TMN_CODE` | Mã website do VNPay cấp khi đăng ký sandbox |
 | `app.vnpay.hash-secret` | `VNPAY_HASH_SECRET` | Khóa bí mật để ký và xác minh chữ ký |
-| `app.vnpay.pay-url` | | Địa chỉ cổng thanh toán sandbox của VNPay |
-| `app.vnpay.return-url` | | Địa chỉ màn Kết quả thanh toán, mặc định `http://localhost:4200/payment-result` |
+| `app.vnpay.pay-url` | | Địa chỉ cổng thanh toán sandbox của VNPay (dùng khi `VNPAY_MOCK=false`) |
+| `app.vnpay.return-url` | `APP_VNPAY_RETURN_URL` | Địa chỉ màn Kết quả thanh toán, mặc định `http://localhost:4200/payment-result` |
 | `app.payment.deposit-percent` | | Tỷ lệ tiền cọc trên giá chốt, mặc định 30 |
+
+Khi `VNPAY_MOCK=true`, hệ thống chuyển trình duyệt sang trang giả lập `/api/payments/vnpay/sandbox` (vẫn xác minh và ký trả về bằng `HMAC-SHA512` như cổng thật) để thanh toán thử ngay khi mã website chưa được VNPay phê duyệt. Khi đặt `VNPAY_MOCK=false`, hệ thống yêu cầu `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` để chuyển sang `sandbox.vnpayment.vn`. Địa chỉ `vnp_IpAddr` luôn được chuẩn hóa về dạng IPv4 trước khi ký.
 
 Máy chủ VNPay không gọi được vào `localhost`, nên khi chạy trên máy cá nhân API 44 sẽ không được gọi; kết quả khi đó được ghi nhận qua API 43.
 

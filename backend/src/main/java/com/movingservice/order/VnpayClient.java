@@ -13,6 +13,7 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -27,25 +28,42 @@ public class VnpayClient {
     private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
     private static final int EXPIRE_MINUTES = 15;
+    private static final String MOCK_PAY_URL = "/api/payments/vnpay/sandbox";
+    private static final String MOCK_DEFAULT_TMN_CODE = "DEMOVNPAY";
+    private static final String MOCK_DEFAULT_HASH_SECRET = "moving-service-vnpay-sandbox-mock-secret-key";
 
+    private final boolean mock;
     private final String tmnCode;
     private final String hashSecret;
     private final String payUrl;
     private final String returnUrl;
 
+    public VnpayClient(String tmnCode, String hashSecret, String payUrl, String returnUrl) {
+        this(tmnCode, hashSecret, payUrl, returnUrl, false);
+    }
+
+    @Autowired
     public VnpayClient(
             @Value("${app.vnpay.tmn-code}") String tmnCode,
             @Value("${app.vnpay.hash-secret}") String hashSecret,
             @Value("${app.vnpay.pay-url}") String payUrl,
-            @Value("${app.vnpay.return-url}") String returnUrl) {
-        this.tmnCode = tmnCode.trim();
-        this.hashSecret = hashSecret.trim();
-        this.payUrl = payUrl;
+            @Value("${app.vnpay.return-url}") String returnUrl,
+            @Value("${app.vnpay.mock:false}") boolean mock) {
+        this.mock = mock;
+        String trimmedCode = tmnCode.trim();
+        String trimmedSecret = hashSecret.trim();
+        this.tmnCode = mock && trimmedCode.isEmpty() ? MOCK_DEFAULT_TMN_CODE : trimmedCode;
+        this.hashSecret = mock && trimmedSecret.isEmpty() ? MOCK_DEFAULT_HASH_SECRET : trimmedSecret;
+        this.payUrl = mock ? MOCK_PAY_URL : payUrl;
         this.returnUrl = returnUrl;
     }
 
     public boolean isConfigured() {
         return !tmnCode.isEmpty() && !hashSecret.isEmpty();
+    }
+
+    public boolean isMock() {
+        return mock;
     }
 
     public int expireMinutes() {
@@ -65,11 +83,60 @@ public class VnpayClient {
         params.put("vnp_OrderType", "other");
         params.put("vnp_Locale", "vn");
         params.put("vnp_ReturnUrl", returnUrl);
-        params.put("vnp_IpAddr", ipAddress);
+        params.put("vnp_IpAddr", normalizeIp(ipAddress));
         params.put("vnp_CreateDate", now.format(TIMESTAMP));
         params.put("vnp_ExpireDate", now.plusMinutes(EXPIRE_MINUTES).format(TIMESTAMP));
         String query = encode(params);
         return payUrl + "?" + query + "&vnp_SecureHash=" + hmac(query);
+    }
+
+    public boolean isValidMockRequest(Map<String, String> params) {
+        if (!mock || !verify(params)) {
+            return false;
+        }
+        String amount = params.get("vnp_Amount");
+        if (amount == null || !amount.matches("[1-9]\\d*00")) {
+            return false;
+        }
+        String txnRef = params.get("vnp_TxnRef");
+        return tmnCode.equals(params.get("vnp_TmnCode"))
+                && returnUrl.equals(params.get("vnp_ReturnUrl"))
+                && txnRef != null
+                && !txnRef.isBlank();
+    }
+
+    public String buildMockReturnUrl(Map<String, String> requestParams, boolean success) {
+        String txnNo = "%08d".formatted(System.currentTimeMillis() % 100_000_000L);
+        Map<String, String> result = new TreeMap<>();
+        result.put("vnp_Amount", requestParams.get("vnp_Amount"));
+        result.put("vnp_BankCode", "NCB");
+        if (success) {
+            result.put("vnp_BankTranNo", "VNP" + txnNo);
+            result.put("vnp_TransactionNo", txnNo);
+        }
+        result.put("vnp_CardType", "ATM");
+        result.put("vnp_OrderInfo", requestParams.get("vnp_OrderInfo"));
+        result.put("vnp_PayDate", ZonedDateTime.now(VIETNAM).format(TIMESTAMP));
+        result.put("vnp_ResponseCode", success ? "00" : "24");
+        result.put("vnp_TmnCode", tmnCode);
+        result.put("vnp_TransactionStatus", success ? "00" : "02");
+        result.put("vnp_TxnRef", requestParams.get("vnp_TxnRef"));
+        String query = encode(result);
+        return returnUrl + "?" + query + "&vnp_SecureHash=" + hmac(query);
+    }
+
+    static String normalizeIp(String ipAddress) {
+        if (ipAddress == null || ipAddress.isBlank()) {
+            return "127.0.0.1";
+        }
+        String ip = ipAddress.split(",")[0].trim();
+        if (ip.startsWith("::ffff:")) {
+            ip = ip.substring(7);
+        }
+        if (ip.isEmpty() || ip.contains(":")) {
+            return "127.0.0.1";
+        }
+        return ip;
     }
 
     public String sign(Map<String, String> params) {

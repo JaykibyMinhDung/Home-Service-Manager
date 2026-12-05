@@ -64,6 +64,18 @@ public class CustomerOrderController {
             Authentication authentication,
             HttpServletRequest httpRequest) {
         return ApiResponse.created(paymentService.createVnpayLink(
-                authentication.getName(), id, request.type(), httpRequest.getRemoteAddr()));
+                authentication.getName(), id, request.type(), clientIp(httpRequest)));
+    }
+
+    private static String clientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded;
+        }
+        String realIp = request.getHeader("X-Real-IP");
+        if (realIp != null && !realIp.isBlank()) {
+            return realIp;
+        }
+        return request.getRemoteAddr();
     }
 }

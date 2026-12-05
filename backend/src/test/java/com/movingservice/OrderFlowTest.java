@@ -439,6 +439,122 @@ class OrderFlowTest {
                 .andExpect(jsonPath("$.data.payments[0].status").value("FAILED"));
 
         createVnpayPayment(f.customerA(), order, "DEPOSIT", 255000);
+
+        mockMvc.perform(get("/api/payments/vnpay/sandbox")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/payments/vnpay/sandbox")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void vnpayNormalizesIpv6AndSupportsMockGateway() throws Exception {
+        Fixture f = fixture();
+        long order = createOrder(f, f.customerA());
+        confirm(f, order, 850000, f.vehicleA(), f.driver());
+
+        String ipv6Body = mockMvc.perform(post("/api/orders/" + order + "/payments/vnpay")
+                        .header("Authorization", "Bearer " + f.customerA())
+                        .with(req -> {
+                            req.setRemoteAddr("0:0:0:0:0:0:0:1");
+                            return req;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"DEPOSIT\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Map<String, String> ipv6Params = queryParams(JsonPath.read(ipv6Body, "$.data.paymentUrl"));
+        org.junit.jupiter.api.Assertions.assertEquals("127.0.0.1", ipv6Params.get("vnp_IpAddr"));
+        org.junit.jupiter.api.Assertions.assertTrue(vnpayClient.verify(ipv6Params));
+
+        VnpayClient unconfigured = new VnpayClient("", "", "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
+                "http://localhost:4200/payment-result", false);
+        org.junit.jupiter.api.Assertions.assertFalse(unconfigured.isConfigured());
+
+        VnpayClient mockGateway = new VnpayClient("", "", "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
+                "http://localhost:4200/payment-result", true);
+        org.junit.jupiter.api.Assertions.assertTrue(mockGateway.isConfigured());
+        org.junit.jupiter.api.Assertions.assertTrue(mockGateway.isMock());
+        String mockPayUrl = mockGateway.buildPaymentUrl("DH1T999", java.math.BigDecimal.valueOf(255000),
+                "Thanh toan don hang 1", "::ffff:192.168.1.25, 10.0.0.1");
+        org.junit.jupiter.api.Assertions.assertTrue(mockPayUrl.startsWith("/api/payments/vnpay/sandbox?"));
+        Map<String, String> mockReqParams = queryParams(mockPayUrl);
+        org.junit.jupiter.api.Assertions.assertEquals("192.168.1.25", mockReqParams.get("vnp_IpAddr"));
+        org.junit.jupiter.api.Assertions.assertTrue(mockGateway.isValidMockRequest(mockReqParams));
+
+        Map<String, String> tampered = new HashMap<>(mockReqParams);
+        tampered.put("vnp_Amount", "10000");
+        org.junit.jupiter.api.Assertions.assertFalse(mockGateway.isValidMockRequest(tampered));
+
+        String returnRedirect = mockGateway.buildMockReturnUrl(mockReqParams, true);
+        org.junit.jupiter.api.Assertions.assertTrue(returnRedirect.startsWith("http://localhost:4200/payment-result?"));
+        org.junit.jupiter.api.Assertions.assertTrue(mockGateway.verify(queryParams(returnRedirect)));
+    }
+
+    @org.junit.jupiter.api.Nested
+    @SpringBootTest(properties = {
+            "spring.jpa.hibernate.ddl-auto=update",
+            "app.vnpay.mock=true",
+            "app.vnpay.tmn-code=",
+            "app.vnpay.hash-secret="
+    })
+    @AutoConfigureMockMvc
+    class MockSandboxGatewayFlowTest {
+
+        @Autowired
+        private MockMvc mockGatewayMvc;
+
+        @Test
+        void payAndCancelThroughBuiltInMockSandbox() throws Exception {
+            Fixture f = fixture();
+            long order = createOrder(f, f.customerA());
+            confirm(f, order, 850000, f.vehicleA(), f.driver());
+
+            String cancelLinkBody = sendWith(mockGatewayMvc, post("/api/orders/" + order + "/payments/vnpay"),
+                    f.customerA(), "{\"type\":\"DEPOSIT\"}")
+                    .andExpect(status().isCreated())
+                    .andReturn().getResponse().getContentAsString();
+            String cancelPayUrl = JsonPath.read(cancelLinkBody, "$.data.paymentUrl");
+            org.junit.jupiter.api.Assertions.assertTrue(cancelPayUrl.startsWith("/api/payments/vnpay/sandbox?"));
+
+            Map<String, String> cancelReqParams = queryParams(cancelPayUrl);
+            mockGatewayMvc.perform(withParams(get("/api/payments/vnpay/sandbox"), cancelReqParams))
+                    .andExpect(status().isOk());
+
+            Map<String, String> badParams = new HashMap<>(cancelReqParams);
+            badParams.put("vnp_SecureHash", "0".repeat(128));
+            mockGatewayMvc.perform(withParams(get("/api/payments/vnpay/sandbox"), badParams))
+                    .andExpect(status().isBadRequest());
+            badParams.put("action", "pay");
+            mockGatewayMvc.perform(withParams(post("/api/payments/vnpay/sandbox"), badParams))
+                    .andExpect(status().isBadRequest());
+
+            Map<String, String> cancelSubmit = new HashMap<>(cancelReqParams);
+            cancelSubmit.put("action", "cancel");
+            String cancelLocation = mockGatewayMvc.perform(withParams(post("/api/payments/vnpay/sandbox"), cancelSubmit))
+                    .andExpect(status().isSeeOther())
+                    .andReturn().getResponse().getHeader("Location");
+            mockGatewayMvc.perform(withParams(get("/api/payments/vnpay/return"), queryParams(cancelLocation)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.success").value(false));
+
+            String payLinkBody = sendWith(mockGatewayMvc, post("/api/orders/" + order + "/payments/vnpay"),
+                    f.customerA(), "{\"type\":\"DEPOSIT\"}")
+                    .andExpect(status().isCreated())
+                    .andReturn().getResponse().getContentAsString();
+            Map<String, String> paySubmit = new HashMap<>(queryParams(JsonPath.read(payLinkBody, "$.data.paymentUrl")));
+            paySubmit.put("action", "pay");
+            String payLocation = mockGatewayMvc.perform(withParams(post("/api/payments/vnpay/sandbox"), paySubmit))
+                    .andExpect(status().isSeeOther())
+                    .andReturn().getResponse().getHeader("Location");
+            mockGatewayMvc.perform(withParams(get("/api/payments/vnpay/return"), queryParams(payLocation)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.success").value(true))
+                    .andExpect(jsonPath("$.data.amount").value(255000));
+
+            sendWith(mockGatewayMvc, get("/api/orders/" + order), f.customerA(), null)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.paymentStatus").value("DEPOSITED"))
+                    .andExpect(jsonPath("$.data.paidAmount").value(255000))
+                    .andExpect(jsonPath("$.data.remainingAmount").value(595000));
+        }
     }
 
     // ---------------------------------------------------------------- hàm hỗ trợ
@@ -507,11 +623,7 @@ class OrderFlowTest {
                 .andExpect(jsonPath("$.data.amount").value(expectedAmount))
                 .andReturn().getResponse().getContentAsString();
         String url = JsonPath.read(body, "$.data.paymentUrl");
-        Map<String, String> sent = new HashMap<>();
-        for (String pair : url.substring(url.indexOf('?') + 1).split("&")) {
-            String[] parts = pair.split("=", 2);
-            sent.put(parts[0], URLDecoder.decode(parts[1], StandardCharsets.US_ASCII));
-        }
+        Map<String, String> sent = queryParams(url);
         org.junit.jupiter.api.Assertions.assertTrue(vnpayClient.verify(sent), "Đường dẫn VNPay phải có chữ ký hợp lệ");
         org.junit.jupiter.api.Assertions.assertEquals(String.valueOf(expectedAmount * 100), sent.get("vnp_Amount"));
         Map<String, String> payment = new HashMap<>();
@@ -541,14 +653,28 @@ class OrderFlowTest {
         return builder;
     }
 
+    private Map<String, String> queryParams(String url) {
+        Map<String, String> parsed = new HashMap<>();
+        for (String pair : url.substring(url.indexOf('?') + 1).split("&")) {
+            String[] parts = pair.split("=", 2);
+            parsed.put(parts[0], URLDecoder.decode(parts[1], StandardCharsets.US_ASCII));
+        }
+        return parsed;
+    }
+
     private ResultActions send(MockHttpServletRequestBuilder builder, String token, String json) throws Exception {
+        return sendWith(mockMvc, builder, token, json);
+    }
+
+    private ResultActions sendWith(
+            MockMvc targetMvc, MockHttpServletRequestBuilder builder, String token, String json) throws Exception {
         if (token != null) {
             builder.header("Authorization", "Bearer " + token);
         }
         if (json != null) {
             builder.contentType(MediaType.APPLICATION_JSON).content(json);
         }
-        return mockMvc.perform(builder);
+        return targetMvc.perform(builder);
     }
 
     private long createdId(ResultActions actions) throws Exception {

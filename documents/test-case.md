@@ -19,7 +19,9 @@ Tổng cộng 101 test case, chia 9 nhóm. Cột "CN" là số chức năng tron
 
 Cập nhật ngày 28/11/2026. Nhóm DH, XL, TT đã có kiểm thử tự động ở mức API; phần hiển thị trên giao diện của các test case đó và nhóm E2E chưa được chạy đủ. QT-03, QT-07, QT-11, QT-14 chưa chạy.
 
-Ngày 05/12/2026 đã thử TT-01 với cổng VNPay sandbox thật: hệ thống tạo giao dịch và chuyển sang VNPay đúng, nhưng VNPay trả lỗi 71 "Website này chưa được phê duyệt" cho mã website đang cấu hình, nên chưa đi tiếp được tới bước trả tiền. Thử lại lần hai cùng ngày cho kết quả như cũ. Ba yêu cầu chẩn đoán gửi thẳng tới VNPay cho thấy: mã website đang cấu hình có tồn tại trên sandbox (mã không tồn tại thì VNPay trả lỗi 72) nhưng chưa được duyệt, và VNPay kiểm tra trạng thái duyệt trước khi kiểm tra chữ ký (chữ ký sai vẫn nhận lỗi 71), nên chưa xác nhận được chữ ký của hệ thống với VNPay thật. Kết quả nhóm TT vì vậy vẫn là kết quả với VNPay giả lập.
+Ngày 05/12/2026 đã thử TT-01 với cổng VNPay sandbox thật: hệ thống tạo giao dịch và chuyển sang VNPay đúng, nhưng VNPay trả lỗi 71 "Website này chưa được phê duyệt" cho mã website đang cấu hình, nên chưa đi tiếp được tới bước trả tiền. Thử lại lần hai cùng ngày cho kết quả như cũ. Ba yêu cầu chẩn đoán gửi thẳng tới VNPay cho thấy: mã website đang cấu hình có tồn tại trên sandbox (mã không tồn tại thì VNPay trả lỗi 72) nhưng chưa được duyệt, và VNPay kiểm tra trạng thái duyệt trước khi kiểm tra chữ ký (chữ ký sai vẫn nhận lỗi 71), nên chưa xác nhận được chữ ký của hệ thống với VNPay thật. Cùng ngày đã bổ sung trang cổng VNPay Sandbox giả lập tích hợp sẵn (`VNPAY_MOCK=true`, vẫn ký và xác minh `HMAC-SHA512` như cổng thật), tự động đọc `.env` khi chạy local và chuẩn hóa `vnp_IpAddr` về IPv4; khi mã website được VNPay duyệt chỉ cần đổi `VNPAY_MOCK=false`.
+
+Chiều 05/12/2026 đã chạy TT-03, TT-01, TT-07, TT-02 theo thứ tự đó trên trình duyệt, hệ thống chạy bằng Docker với `VNPAY_MOCK=true`, trên đơn DH0002 của khách A (giá chốt 850.000, trước đó đã có hai lần thử VNPay thất bại): hủy giao dịch trên trang cổng giả lập thì màn Kết quả báo thất bại và đơn vẫn Chưa thanh toán; đặt cọc 255.000 thì đơn chuyển Đã cọc; mở lại địa chỉ kết quả và gọi lại API 43 hai lần vẫn nhận kết quả thành công, tổng đã trả không tăng; trả nốt 595.000 thì đơn chuyển Đã thanh toán và nút Thanh toán biến mất. Trang cổng giả lập trả mã 400 khi sửa `vnp_Amount` hoặc `vnp_SecureHash` trên địa chỉ. Kiểm thử tự động cùng ngày: 21/21 đạt. Hỏi lại cổng VNPay sandbox thật lúc đó vẫn nhận lỗi 71, nên nhóm TT vẫn chưa được thử với VNPay thật.
 
 ### Giá trị của cột "Kết quả"
 
@@ -28,6 +30,7 @@ Ngày 05/12/2026 đã thử TT-01 với cổng VNPay sandbox thật: hệ thốn
 | Đạt (tự động) | Đã qua kiểm thử MockMvc trong `backend/src/test/java/com/movingservice/` (`AuthFlowTest`, `OrderFlowTest`, `CatalogApiTest`, `FleetApiTest`, `StaffApiTest`, `ReportApiTest`). Tại ngày 28/11/2026 trong kho mới có `AuthFlowTest` và `OrderFlowTest`; bốn lớp còn lại chưa được đẩy lên. Kiểm thử này gọi thẳng API, nên phần hiển thị trên giao diện của test case đó chưa được thử |
 | Đạt (trình duyệt) | Đã thử tay trên giao diện |
 | Đạt (tự động, VNPay giả lập) | Kiểm thử tự ký tham số kết quả bằng khóa giả thay cho VNPay. Chưa thử với cổng VNPay sandbox thật |
+| Đạt (trình duyệt, cổng giả lập) | Ngoài kiểm thử tự động, đã thử tay trên giao diện với trang cổng VNPay giả lập tích hợp sẵn (`VNPAY_MOCK=true`). Chưa thử với cổng VNPay sandbox thật |
 | Chưa chạy | Chưa kiểm thử |
 | Không đạt | Kết quả thực tế khác mong đợi; ghi mô tả lỗi bên cạnh |
 
@@ -63,7 +66,7 @@ Mật khẩu các tài khoản thử do người kiểm thử tự đặt, từ 
 
 ### Thanh toán online
 
-Nhóm TT cần tài khoản VNPay sandbox: đặt mã website và khóa bí mật vào biến môi trường `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` trước khi chạy backend. Thẻ dùng để thử là thẻ thử nghiệm VNPay cấp kèm tài khoản sandbox, không dùng thẻ thật.
+Nhóm TT chạy mặc định với cổng VNPay Sandbox giả lập tích hợp sẵn (`VNPAY_MOCK=true`). Khi thử với cổng VNPay sandbox thật: đặt `VNPAY_MOCK=false` cùng mã website và khóa bí mật đã được duyệt vào biến môi trường `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` trong `.env` trước khi chạy backend. Thẻ dùng để thử là thẻ thử nghiệm VNPay cấp kèm tài khoản sandbox, không dùng thẻ thật.
 
 ## 3. Tài khoản (TK)
 
@@ -200,13 +203,13 @@ Nhóm TT cần tài khoản VNPay sandbox: đặt mã website và khóa bí mậ
 
 | Mã | CN | Tên test case | Điều kiện trước | Các bước | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|---|---|
-| TT-01 | 21 | Đặt cọc qua VNPay thành công | Đơn Chưa thanh toán | Bấm Thanh toán, chọn Đặt cọc, bấm Tiếp tục; trả bằng thẻ thử trên VNPay | Hộp thoại hiện số tiền cọc 255.000; sau khi trả, màn Kết quả báo thành công 255.000; lịch sử có một dòng VNPay Thành công; thanh toán chuyển Đã cọc | Đạt (tự động, VNPay giả lập) |
-| TT-02 | 21 | Trả đủ số còn lại qua VNPay | Đơn ở TT-01, đã trả 255.000 | Bấm Thanh toán; trả trên VNPay | Hộp thoại chỉ còn lựa chọn trả đủ 595.000; sau khi trả, tổng đã trả 850.000; thanh toán chuyển Đã thanh toán; nút Thanh toán biến mất | Đạt (tự động, VNPay giả lập) |
-| TT-03 | 21 | Khách hủy giao dịch trên VNPay | Đơn Chưa thanh toán | Bấm Thanh toán, sang VNPay rồi bấm hủy giao dịch | Màn Kết quả báo thất bại; lịch sử có một dòng VNPay Thất bại; tổng đã trả và trạng thái thanh toán không đổi; vẫn bấm Thanh toán lại được | Đạt (tự động, VNPay giả lập) |
+| TT-01 | 21 | Đặt cọc qua VNPay thành công | Đơn Chưa thanh toán | Bấm Thanh toán, chọn Đặt cọc, bấm Tiếp tục; trả bằng thẻ thử trên VNPay | Hộp thoại hiện số tiền cọc 255.000; sau khi trả, màn Kết quả báo thành công 255.000; lịch sử có một dòng VNPay Thành công; thanh toán chuyển Đã cọc | Đạt (trình duyệt, cổng giả lập) |
+| TT-02 | 21 | Trả đủ số còn lại qua VNPay | Đơn ở TT-01, đã trả 255.000 | Bấm Thanh toán; trả trên VNPay | Hộp thoại chỉ còn lựa chọn trả đủ 595.000; sau khi trả, tổng đã trả 850.000; thanh toán chuyển Đã thanh toán; nút Thanh toán biến mất | Đạt (trình duyệt, cổng giả lập) |
+| TT-03 | 21 | Khách hủy giao dịch trên VNPay | Đơn Chưa thanh toán | Bấm Thanh toán, sang VNPay rồi bấm hủy giao dịch | Màn Kết quả báo thất bại; lịch sử có một dòng VNPay Thất bại; tổng đã trả và trạng thái thanh toán không đổi; vẫn bấm Thanh toán lại được | Đạt (trình duyệt, cổng giả lập) |
 | TT-04 | 21 | Thanh toán đơn chưa có giá chốt | Đơn khác của khách A đang Chờ xác nhận | Mở chi tiết đơn; gọi thẳng API tạo giao dịch | Không có nút Thanh toán; API trả mã 409 | Đạt (tự động, VNPay giả lập) |
 | TT-05 | 21 | Thanh toán đơn của khách khác | Đăng nhập là khách B | Gọi API tạo giao dịch với mã đơn của khách A | Mã 404, không tạo lần thanh toán nào | Đạt (tự động, VNPay giả lập) |
 | TT-06 | 21 | Kết quả trả về có chữ ký sai | Có một lần thanh toán Đang chờ | Gọi API nhận kết quả với tham số báo thành công nhưng sửa `vnp_SecureHash` | Bị từ chối; lần thanh toán vẫn Đang chờ; tổng đã trả không đổi | Đạt (tự động, VNPay giả lập) |
-| TT-07 | 21 | Kết quả đến hai lần | Vừa trả thành công một giao dịch | Gọi lại API nhận kết quả với đúng các tham số cũ | Trả về kết quả thành công như lần đầu; lịch sử vẫn chỉ có một dòng; tổng đã trả không tăng | Đạt (tự động, VNPay giả lập) |
+| TT-07 | 21 | Kết quả đến hai lần | Vừa trả thành công một giao dịch | Gọi lại API nhận kết quả với đúng các tham số cũ | Trả về kết quả thành công như lần đầu; lịch sử vẫn chỉ có một dòng; tổng đã trả không tăng | Đạt (trình duyệt, cổng giả lập) |
 | TT-08 | 21 | Số tiền VNPay báo không khớp | Có một lần thanh toán Đang chờ 255.000 | Gọi API nhận kết quả với chữ ký hợp lệ nhưng `vnp_Amount` ứng với 100.000 | Bị từ chối; lần thanh toán vẫn Đang chờ | Đạt (tự động, VNPay giả lập) |
 | TT-09 | 21 | Thanh toán đơn đã trả đủ | Đơn Đã thanh toán | Mở chi tiết đơn; gọi thẳng API tạo giao dịch | Không có nút Thanh toán; API trả mã 409 | Đạt (tự động, VNPay giả lập) |
 | TT-10 | 20 | Xem lịch sử thanh toán | Đơn có một lần VNPay 255.000 và một lần tiền mặt 300.000 | Khách A mở chi tiết đơn; nhân viên mở cùng đơn ở trang quản trị | Cả hai thấy hai dòng với số tiền, phương thức, thời điểm; tổng đã trả 555.000, còn lại 295.000 | Đạt (tự động, VNPay giả lập) |
