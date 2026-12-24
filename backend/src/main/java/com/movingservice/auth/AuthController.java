@@ -70,8 +70,12 @@ public class AuthController {
     @PostMapping("/login")
     public ApiResponse<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         User user = userService.findByEmail(request.email())
-                .filter(found -> found.isActive() && userService.passwordMatches(found, request.password()))
+                .filter(found -> userService.passwordMatches(found, request.password()))
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Email hoặc mật khẩu không đúng"));
+        // Chỉ báo bị khóa khi mật khẩu đúng, để người lạ không dò được tài khoản nào đang bị khóa.
+        if (!user.isActive()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.");
+        }
         return ApiResponse.ok(toAuthResponse(user));
     }
 

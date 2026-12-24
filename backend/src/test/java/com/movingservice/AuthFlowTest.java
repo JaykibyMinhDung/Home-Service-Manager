@@ -69,6 +69,46 @@ class AuthFlowTest {
     }
 
     @Test
+    void lockedAccountIsToldItIsLockedOnlyWithCorrectPassword() throws Exception {
+        String adminToken = login(ADMIN_EMAIL, ADMIN_PASSWORD);
+        String created = mockMvc.perform(post("/api/admin/staff")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerJson("Nhân Viên Khóa", "nvkhoa@test.local", "0901234580", "matkhau123")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Integer staffId = JsonPath.read(created, "$.data.id");
+        setStaffActive(adminToken, staffId, false);
+
+        // Đúng mật khẩu: báo rõ tài khoản đã bị khóa, không cấp token.
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson("nvkhoa@test.local", "matkhau123")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên."))
+                .andExpect(jsonPath("$.data").doesNotExist());
+
+        // Sai mật khẩu: vẫn là câu chung, không để lộ tài khoản đang bị khóa.
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson("nvkhoa@test.local", "sai-mat-khau")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Email hoặc mật khẩu không đúng"));
+
+        setStaffActive(adminToken, staffId, true);
+        login("nvkhoa@test.local", "matkhau123");
+    }
+
+    private void setStaffActive(String adminToken, Integer staffId, boolean active) throws Exception {
+        mockMvc.perform(put("/api/admin/staff/" + staffId + "/active")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"active\":" + active + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.active").value(active));
+    }
+
+    @Test
     void requestWithoutTokenOrWithBadTokenIsUnauthorized() throws Exception {
         mockMvc.perform(get("/api/users/me")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer khong-phai-token"))
