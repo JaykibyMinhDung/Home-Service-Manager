@@ -4,7 +4,7 @@ Hệ thống quản lý dịch vụ chuyển nhà. Đồ án làm trong 1 tháng
 
 ## 1. Phạm vi
 
-- Nguồn sự thật là thư mục `documents/`. Đọc file liên quan trước khi code một chức năng:
+- Nguồn sự thật là thư mục `documents/`. Thư mục này nằm trong `.gitignore`: chỉ giữ trên máy, không commit và không đẩy lên GitHub. Đọc file liên quan trước khi code một chức năng:
   - `chuc-nang.md`: 21 chức năng, 16 màn hình, quy tắc thanh toán, phần ngoài phạm vi.
   - `luong-chinh.md`: 10 luồng nghiệp vụ và ngoại lệ.
   - `api.md`: 44 API, cấu trúc dữ liệu, quy tắc nghiệp vụ, cấu hình VNPay.
@@ -99,9 +99,11 @@ Chạy từ thư mục gốc của dự án.
 | Chạy cả hệ thống bằng Docker (MySQL, backend, frontend ở cổng 4200) | `docker compose up -d --build` |
 | Dừng Docker | `docker compose down` (thêm `-v` để xóa cả dữ liệu MySQL) |
 | Tạo dữ liệu mẫu khi backend đang chạy | `node scripts/seed-demo.mjs` |
+| Build và đẩy image lên registry (cần `IMAGE_PREFIX` trong `.env`) | `docker compose build` rồi `docker compose push` |
 
 - Backend dùng cổng 8090 vì cổng 8080 và 8081 trên máy này đã có chương trình khác dùng. Không đổi lại.
 - Docker không mở cổng 3306 của MySQL ra máy thật vì máy này đã có MySQL ở cổng đó. Biến môi trường đặt trong file `.env` (mẫu ở `.env.example`), được cả Docker và `spring-boot:run` tự đọc. Biến không dùng thì xóa dòng hoặc để dấu `#` ở đầu, không để dạng `TEN_BIEN=` trống: `spring-boot:run` hiểu đó là giá trị rỗng chứ không lấy giá trị mặc định, và `JWT_SECRET` rỗng làm backend không khởi động được.
+- Chạy trên server thử nghiệm dùng `docker-compose.server.yml` với image đã đẩy lên registry; các bước nằm trong `documents/trien-khai-server.md`. File này bắt buộc có `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_PASSWORD` và `APP_VNPAY_RETURN_URL` trong `.env` của server, không dùng giá trị mặc định.
 - Kiểm thử backend chạy trên H2 trong bộ nhớ, không cần MySQL, và không gọi ra VNPay: kiểm thử tự ký tham số bằng khóa giả trong cấu hình test.
 
 ## 7. Kiểm thử và báo cáo

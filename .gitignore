@@ -13,3 +13,6 @@ Thumbs.db
 .env
 *.log
 .claude/settings.local.json
+
+# Tài liệu phân tích thiết kế, báo cáo, sơ đồ: chỉ giữ trên máy, không đưa lên kho
+documents/
