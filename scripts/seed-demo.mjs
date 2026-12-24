@@ -1,6 +1,7 @@
 // Tạo dữ liệu mẫu qua chính API của hệ thống, để có sẵn danh mục, xe, nhân sự và tài khoản thử.
 // Chạy từ thư mục gốc dự án khi backend đang chạy:   node scripts/seed-demo.mjs
 // Backend ở địa chỉ khác:                            BASE_URL=http://localhost:8090 node scripts/seed-demo.mjs
+// Server đã đổi mật khẩu admin:                       thêm ADMIN_PASSWORD=... trước lệnh
 // Chạy lại nhiều lần không sao: mục đã có sẽ được bỏ qua.
 //
 // Tài khoản ở đây chỉ dùng để thử trên máy cá nhân. Không dùng cho môi trường thật.
@@ -46,7 +47,7 @@ const WORKERS = [
 function adminAccount() {
   const text = readFileSync(join(root, 'backend/src/main/resources/application.properties'), 'utf8');
   const read = (key) => text.match(new RegExp(`^${key.replace(/\./g, '\\.')}=(.*)$`, 'm'))?.[1].trim();
-  return { email: read('app.admin.email'), password: read('app.admin.password') };
+  return { email: read('app.admin.email'), password: process.env.ADMIN_PASSWORD ?? read('app.admin.password') };
 }
 
 async function call(method, path, body, token) {

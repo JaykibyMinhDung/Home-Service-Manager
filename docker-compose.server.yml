@@ -1,0 +1,59 @@
+# Chạy hệ thống trên server thử nghiệm bằng image đã đẩy lên registry (không build trên server).
+# Hướng dẫn từng bước: documents/trien-khai-server.md
+#
+# Trên server chỉ cần file này (đổi tên thành docker-compose.yml) và file .env đặt cạnh nó:
+#   docker compose pull
+#   docker compose up -d
+#
+# Bốn biến dưới đây bắt buộc phải có trong .env; thiếu biến nào Docker Compose báo lỗi và không chạy.
+# Server mở ra Internet nên không dùng mật khẩu và khóa mặc định của môi trường thử trên máy cá nhân.
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Chưa đặt DB_PASSWORD trong .env}
+      MYSQL_DATABASE: moving_service
+      TZ: Asia/Ho_Chi_Minh
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    # Không mở cổng 3306 ra ngoài.
+
+  backend:
+    image: ${IMAGE_PREFIX:?Chưa đặt IMAGE_PREFIX trong .env}/hsm-backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/moving_service?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Chưa đặt JWT_SECRET trong .env}
+      # Mật khẩu của tài khoản admin, chỉ có tác dụng ở lần chạy đầu tiên (lúc tài khoản được tạo).
+      APP_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Chưa đặt ADMIN_PASSWORD trong .env}
+      VNPAY_MOCK: ${VNPAY_MOCK:-true}
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      # Địa chỉ màn Kết quả thanh toán mà trình duyệt của người dùng mở được, ví dụ http://<IP server>:4200/payment-result
+      APP_VNPAY_RETURN_URL: ${APP_VNPAY_RETURN_URL:?Chưa đặt APP_VNPAY_RETURN_URL trong .env}
+      TZ: Asia/Ho_Chi_Minh
+    # Không mở cổng 8090 ra ngoài: giao diện gọi API qua nginx ở cổng 4200 (/api).
+
+  frontend:
+    image: ${IMAGE_PREFIX}/hsm-frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+
+volumes:
+  db-data:
