@@ -83,13 +83,17 @@
         error="Mật khẩu từ 6 ký tự."
         hint="Nhân viên tự đổi mật khẩu ở trang Hồ sơ sau khi đăng nhập."
       >
-        <input
-          id="stPassword"
-          type="password"
-          class="form-control"
-          formControlName="password"
-          autocomplete="new-password"
-        />
+        <div class="input-group">
+          <input
+            #stPasswordInput
+            id="stPassword"
+            type="password"
+            class="form-control"
+            formControlName="password"
+            autocomplete="new-password"
+          />
+          <button appPasswordToggle [target]="stPasswordInput"></button>
+        </div>
       </app-form-field>
     </div>
   </app-dialog>

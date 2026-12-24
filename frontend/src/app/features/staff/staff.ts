@@ -8,10 +8,11 @@ import { FormField } from '../../shared/form-field';
 import { PageHeader } from '../../shared/page-header';
 import { StatusBadge } from '../../shared/status-badge';
 import { StaffService } from './staff.service';
+import { PasswordToggle } from '../../shared/password-toggle';
 
 @Component({
   selector: 'app-staff',
-  imports: [ReactiveFormsModule, DataTable, Dialog, FormField, PageHeader, StatusBadge],
+  imports: [ReactiveFormsModule, DataTable, Dialog, FormField, PageHeader, PasswordToggle, StatusBadge],
   templateUrl: './staff.html',
 })
 export class Staff {

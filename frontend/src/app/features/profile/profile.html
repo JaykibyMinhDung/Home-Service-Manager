@@ -82,34 +82,42 @@
           <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
             <div class="mb-3">
               <label class="form-label" for="oldPassword">Mật khẩu cũ</label>
-              <input
-                id="oldPassword"
-                type="password"
-                class="form-control"
-                formControlName="oldPassword"
-                autocomplete="current-password"
-                [class.is-invalid]="
-                  passwordForm.controls.oldPassword.touched &&
-                  passwordForm.controls.oldPassword.invalid
-                "
-              />
-              <div class="invalid-feedback">Nhập mật khẩu cũ.</div>
+              <div class="input-group has-validation">
+                <input
+                  #oldPasswordInput
+                  id="oldPassword"
+                  type="password"
+                  class="form-control"
+                  formControlName="oldPassword"
+                  autocomplete="current-password"
+                  [class.is-invalid]="
+                    passwordForm.controls.oldPassword.touched &&
+                    passwordForm.controls.oldPassword.invalid
+                  "
+                />
+                <button appPasswordToggle [target]="oldPasswordInput"></button>
+                <div class="invalid-feedback">Nhập mật khẩu cũ.</div>
+              </div>
             </div>
 
             <div class="mb-3">
               <label class="form-label" for="newPassword">Mật khẩu mới</label>
-              <input
-                id="newPassword"
-                type="password"
-                class="form-control"
-                formControlName="newPassword"
-                autocomplete="new-password"
-                [class.is-invalid]="
-                  passwordForm.controls.newPassword.touched &&
-                  passwordForm.controls.newPassword.invalid
-                "
-              />
-              <div class="invalid-feedback">Mật khẩu mới từ 6 ký tự.</div>
+              <div class="input-group has-validation">
+                <input
+                  #newPasswordInput
+                  id="newPassword"
+                  type="password"
+                  class="form-control"
+                  formControlName="newPassword"
+                  autocomplete="new-password"
+                  [class.is-invalid]="
+                    passwordForm.controls.newPassword.touched &&
+                    passwordForm.controls.newPassword.invalid
+                  "
+                />
+                <button appPasswordToggle [target]="newPasswordInput"></button>
+                <div class="invalid-feedback">Mật khẩu mới từ 6 ký tự.</div>
+              </div>
             </div>
 
             <button type="submit" class="btn btn-primary" [disabled]="passwordSaving()">

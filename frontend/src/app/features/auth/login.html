@@ -24,15 +24,19 @@
 
         <div class="mb-4">
           <label class="form-label" for="password">Mật khẩu</label>
-          <input
-            id="password"
-            type="password"
-            class="form-control"
-            formControlName="password"
-            autocomplete="current-password"
-            [class.is-invalid]="form.controls.password.touched && form.controls.password.invalid"
-          />
-          <div class="invalid-feedback">Nhập mật khẩu.</div>
+          <div class="input-group has-validation">
+            <input
+              #passwordInput
+              id="password"
+              type="password"
+              class="form-control"
+              formControlName="password"
+              autocomplete="current-password"
+              [class.is-invalid]="form.controls.password.touched && form.controls.password.invalid"
+            />
+            <button appPasswordToggle [target]="passwordInput"></button>
+            <div class="invalid-feedback">Nhập mật khẩu.</div>
+          </div>
         </div>
 
         <button type="submit" class="btn btn-primary w-100" [disabled]="submitting()">

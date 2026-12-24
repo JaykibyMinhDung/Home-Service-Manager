@@ -3,11 +3,12 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { apiErrorMessage } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { ROLE_LABELS } from '../../core/models';
+import { PasswordToggle } from '../../shared/password-toggle';
 
 /** Hồ sơ cá nhân: sửa họ tên, số điện thoại và đổi mật khẩu. Dùng chung cho mọi vai trò. */
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PasswordToggle],
   templateUrl: './profile.html',
 })
 export class Profile {

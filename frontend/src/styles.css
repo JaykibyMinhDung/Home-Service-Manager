@@ -48,6 +48,20 @@ body {
   box-shadow: 0 0 0 0.2rem rgba(15, 110, 92, 0.2);
 }
 
+/* Nút con mắt hiện/ẩn mật khẩu, nằm sát bên phải ô nhập */
+.password-toggle {
+  --bs-btn-color: var(--bs-secondary-color);
+  --bs-btn-border-color: var(--bs-border-color);
+  --bs-btn-hover-color: var(--bs-body-color);
+  --bs-btn-hover-bg: var(--bs-tertiary-bg);
+  --bs-btn-hover-border-color: var(--bs-border-color);
+  --bs-btn-active-color: var(--bs-body-color);
+  --bs-btn-active-bg: var(--bs-secondary-bg);
+  --bs-btn-active-border-color: var(--bs-border-color);
+  display: flex;
+  align-items: center;
+}
+
 .page-title {
   font-size: 1.5rem;
   font-weight: 600;
